@@ -25,10 +25,14 @@ A public plugin marketplace (`.claude-plugin/marketplace.json`) with three plugi
 ```
 python3 -I -S plugins/infra-ops/hooks/guard.py selftest
 python3 -I -S plugins/vault-memory/skills/vault/scripts/vault.py selftest
+python3 -I -S plugins/infra-ops/skills/ops-watch/scripts/dbx_status.py selftest
+python3 -I -S .github/scripts/privacy_scan.py
 ```
 
 (`python` instead of `python3` on Windows.) A guard rule change needs a new case in `CASES` in `guard_rules.py`.
-Read the staged diff for anything personal or company-specific (see Rules). GitHub Actions runs the self-tests on
+The privacy scan catches real-looking emails, user folders, GUIDs, Azure DevOps orgs and cloud hostnames; company
+and client names come from the `PRIVACY_DENYLIST` repository secret, so still read the staged diff for anything
+personal or company-specific (see Rules). GitHub Actions runs the self-tests on
 Windows, macOS and Linux and `claude plugin validate` on every push.
 
 ## Commits
