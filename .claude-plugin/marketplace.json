@@ -6,13 +6,13 @@
   "plugins": [
     {
       "name": "vault-memory",
-      "description": "Obsidian vault as project memory: section-level recall and capture, session handoff, vault-scout agent, context hooks.",
+      "description": "Obsidian vault as project memory: section-level recall and capture, session handoff, vault-scout agent, context hooks (including compaction and last-session pointers).",
       "source": "./plugins/vault-memory",
       "category": "productivity"
     },
     {
       "name": "infra-ops",
-      "description": "Azure and Databricks ops skills, Azure DevOps PR review, reviewer/triage/auditor agents, and a security guard hook.",
+      "description": "Azure and Databricks ops skills, Azure DevOps PR review, a scheduled read-only ops digest and drift check, reviewer/triage/auditor agents, and a security guard hook.",
       "source": "./plugins/infra-ops",
       "category": "development"
     },
