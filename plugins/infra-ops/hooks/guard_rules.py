@@ -72,11 +72,12 @@ CAPTURED = re.compile(r"\$?\w+\s*=\s*(&\s*)?\(?\s*\$?az\b|\$\(\s*az\b|--password
                       r"|(?<![\d&])>\s*[^&\s]", re.I)
 SECRETISH = r"\w*(KEY|SECRET|TOKEN|PASSWORD|PWD|CONN)\w*"
 ENV_LIST = re.compile(r"(?<![\w-])(Get-ChildItem|gci|ls|dir)\s+env:(?!\w)", re.I)
+NOT_CWD = r"(?!(?:OLD)?PWD\b)"  # $PWD / $OLDPWD are the working directory, not a password
 ENV_DUMP = [
     re.compile(r"^\s*(env|printenv|set|export\s+-p)\s*$", re.I),
-    re.compile(r"(?<![\w-])printenv\s+" + SECRETISH, re.I),
-    re.compile(r"(?<![\w-])(echo|Write-Output|Write-Host)\s+[^|;]*\$(env:)?\{?" + SECRETISH, re.I),
-    re.compile(r"^\s*\$env:" + SECRETISH + r"\s*$", re.I),
+    re.compile(r"(?<![\w-])printenv\s+" + NOT_CWD + SECRETISH, re.I),
+    re.compile(r"(?<![\w-])(echo|Write-Output|Write-Host)\s+[^|;]*\$(env:)?\{?" + NOT_CWD + SECRETISH, re.I),
+    re.compile(r"^\s*\$env:" + NOT_CWD + SECRETISH + r"\s*$", re.I),
 ]
 SCRATCH_CD = re.compile(r"\bcd\s+[\"']?[^\"'\n;&]*(scratchpad|[\\/]Temp[\\/]|/tmp/)", re.I)
 ALWAYS_SECRET = re.compile(r"(?<![\w-])az\s[^\n;]*?\b(show-connection-string|connection-string\s+show|credential\s+reset|"
@@ -410,6 +411,9 @@ CASES = [
     ("PowerShell", "Get-ChildItem env:", "deny"),
     ("PowerShell", "Get-ChildItem env: | Select-Object Name", None),
     ("Bash", "echo $OPENAI_API_KEY", "deny"),
+    ("Bash", "echo '{\"cwd\":\"'$PWD'\"}' | sh hook.sh", None),
+    ("Bash", "echo \"was in $OLDPWD\"", None),
+    ("Bash", "echo $DB_PWD", "deny"),
     ("Bash", "databricks auth token -p acme-dev", "deny"),
     ("Bash", "git push --force origin feature/x", "deny"),
     ("Bash", "git push origin feature/x", None),
