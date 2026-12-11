@@ -6,7 +6,12 @@
   vault.py hook                                  UserPromptSubmit hook: <=5 pointers if a strong match
   vault.py log <note> <text>                     append a dated line under '## Updates', bump `updated`
   vault.py subagent                              SubagentStart hook: tell subagents how to run this script
+  vault.py precompact                            PreCompact hook: tell the compaction what it must keep
+  vault.py checkpoint                            SessionEnd hook: remember where this folder's last session ended
   vault.py selftest
+
+session, precompact and checkpoint also work with no vault configured: checkpoints live in
+~/.claude/claude-kit/checkpoints.json (session id, time, branch, commit, uncommitted file count; no content).
 
 Config: ~/.claude/claude-kit/vault.json (or $CLAUDE_KIT_DIR/vault.json)
   {"vault_dir": "<path to the vault>", "projects": {"<repo folder name>": "<folder under Projects/>"}}
@@ -27,6 +32,8 @@ except (OSError, ValueError):
     CONFIG = {}
 VAULT = pathlib.Path(os.environ.get("VAULT_DIR") or CONFIG.get("vault_dir") or "")
 CACHE = KIT / "vault-cache.marshal"
+CHECKPOINTS = KIT / "checkpoints.json"
+CHECKPOINT_DAYS, CHECKPOINT_MAX = 14, 40
 # Repo folder name -> vault project folder. Unmapped cwd gets the project list only.
 PROJECTS = CONFIG.get("projects", {})
 RUN = f'"{sys.executable}" -I -S "{pathlib.Path(__file__).resolve()}"'
@@ -222,6 +229,12 @@ def cmd_get(args):
 
 def cmd_session(_):
     data = read_stdin_json() if not sys.stdin.isatty() else {}
+    if data.get("source", "startup") == "startup":
+        line = checkpoint_line(last_checkpoint(load_checkpoints(CHECKPOINTS), data.get("cwd"), data.get("session_id")))
+        if line:
+            print(line)
+    if not ready():
+        return
     project = cwd_project(data.get("cwd"))
     cache = load()
     print(f"Vault script: {RUN} <find|get|log> ...")
@@ -278,13 +291,138 @@ def cmd_log(args):
     print(f"logged to {note['title']}")
 
 
+def git_state(cwd):
+    """Branch, short commit and uncommitted file count; {} outside a repo. Fast and silent on any failure."""
+    import subprocess
+    def git(*args):
+        try:
+            r = subprocess.run(["git", "-C", cwd, *args], capture_output=True, text=True, timeout=3,
+                               encoding="utf-8", errors="replace")
+            return r.stdout if r.returncode == 0 else None
+        except (OSError, subprocess.SubprocessError, ValueError):
+            return None
+    status = git("status", "--porcelain", "-b")
+    if status is None:
+        return {}
+    lines = status.splitlines()
+    head = lines[0][3:] if lines and lines[0].startswith("## ") else ""
+    head = head.replace("No commits yet on ", "").replace("Initial commit on ", "")
+    branch = re.split(r"\.\.\.| ", head, maxsplit=1)[0] if head else ""
+    return {"branch": branch or "?", "sha": (git("rev-parse", "--short", "HEAD") or "").strip(),
+            "dirty": len(lines) - 1 if head else len(lines)}
+
+
+def folder_key(cwd):
+    return os.path.normcase(os.path.abspath(cwd)) if cwd else ""
+
+
+def load_checkpoints(path):
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        return data if isinstance(data, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def save_checkpoint(path, cwd, entry):
+    data = load_checkpoints(path)
+    data[folder_key(cwd)] = entry
+    keep = sorted(data.items(), key=lambda kv: str(kv[1].get("ended", "")), reverse=True)[:CHECKPOINT_MAX]
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_text(json.dumps(dict(keep), indent=1), encoding="utf-8")
+    os.replace(tmp, path)  # atomic: a crash never leaves a half-written file
+
+
+def last_checkpoint(data, cwd, session_id=None, now=None):
+    import datetime
+    entry = data.get(folder_key(cwd)) if cwd else None
+    if not entry or (session_id and entry.get("session") == session_id):
+        return None
+    try:
+        ended = datetime.datetime.fromisoformat(entry["ended"])
+    except (KeyError, TypeError, ValueError):
+        return None
+    now = now or datetime.datetime.now(ended.tzinfo)
+    return entry if (now - ended).days < CHECKPOINT_DAYS else None
+
+
+def checkpoint_line(entry):
+    if not entry:
+        return ""
+    where = f" on {entry['branch']}" + (f" @ {entry['sha']}" if entry.get("sha") else "") if entry.get("branch") else ""
+    dirty = f", {entry['dirty']} uncommitted file(s)" if entry.get("dirty") else ""
+    return (f"Last session in this folder ended {entry['ended'][:16].replace('T', ' ')}{where}{dirty}. "
+            f"If the user wants to continue it: `claude --resume {entry['session']}`; if it ended without a handoff, "
+            "offer /handoff before new work.")
+
+
+def compaction_note(state, project=None):
+    repo = ""
+    if state:
+        repo = (f" Repo at compaction: branch {state['branch']}" + (f" @ {state['sha']}" if state.get("sha") else "")
+                + f", {state['dirty']} uncommitted file(s).")
+    vault = (f" Vault project: {project}; after compaction, log any decision not yet recorded with the vault skill."
+             if project else "")
+    return ("Keep in the summary, exactly where they are names or IDs: the task and its goal; decisions and why; "
+            "what is done and how it was verified; what is in progress; the single next step; open items and who owns "
+            "them; branch, PR, work item, run, revision, resource and file names; traps found; what the user asked "
+            "not to do." + repo + vault)
+
+
+def cmd_precompact(_):
+    data = read_stdin_json()
+    cwd = data.get("cwd") or os.getcwd()
+    print(compaction_note(git_state(cwd), cwd_project(cwd) if ready() else None))
+
+
+def cmd_checkpoint(_):
+    import datetime
+    data = read_stdin_json()
+    cwd, session = data.get("cwd"), data.get("session_id")
+    if not cwd or not session or data.get("reason") == "clear":  # /clear means the user chose to start over
+        return
+    entry = {"session": session, "ended": datetime.datetime.now().astimezone().isoformat(timespec="minutes"),
+             "reason": data.get("reason", ""), **git_state(cwd)}
+    save_checkpoint(CHECKPOINTS, cwd, entry)
+
+
 def cmd_selftest(_):
     assert terms("INC-12 rate_master.sql the WAF") == ["inc-12", "inc", "12", "rate_master.sql", "rate", "master",
                                                         "sql", "waf"]
     sec = parse_text("---\nupdated: x\n---\n# T\n> [!summary] Short. Rest\n## A\nalpha\n### B\nbeta\n```\n# no\n```\n")
     assert [s["path"] for s in sec["sections"]] == ["(top)", "A", "A › B"], sec["sections"]
     assert sec["summary"] == "Short. Rest"
+    selftest_checkpoints()
     print("ok")
+
+
+def selftest_checkpoints():
+    import datetime
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        path, here = pathlib.Path(d) / "checkpoints.json", os.path.join(d, "repo")
+        assert last_checkpoint(load_checkpoints(path), here) is None  # no file yet
+        path.write_text("not json", encoding="utf-8")
+        assert load_checkpoints(path) == {}  # corrupt file is ignored, not fatal
+        ended = datetime.datetime(2026, 1, 10, 9, 30).astimezone()
+        save_checkpoint(path, here, {"session": "s1", "ended": ended.isoformat(timespec="minutes"),
+                                     "branch": "feat/x", "sha": "abc1234", "dirty": 2})
+        data, soon = load_checkpoints(path), ended + datetime.timedelta(days=1)
+        hit = last_checkpoint(data, here + os.sep, now=soon)
+        assert hit and hit["session"] == "s1", data
+        line = checkpoint_line(hit)
+        assert "claude --resume s1" in line and "feat/x @ abc1234" in line and "2 uncommitted" in line, line
+        assert last_checkpoint(data, here, session_id="s1", now=soon) is None  # same session: nothing to resume
+        assert last_checkpoint(data, os.path.join(d, "other"), now=soon) is None  # other folder
+        assert last_checkpoint(data, here, now=ended + datetime.timedelta(days=CHECKPOINT_DAYS)) is None  # stale
+        for i in range(CHECKPOINT_MAX + 5):  # bounded size, newest kept
+            save_checkpoint(path, os.path.join(d, f"r{i}"), {"session": f"s{i}", "ended": f"2026-02-{i % 28 + 1:02d}T10:{i % 60:02d}"})
+        assert len(load_checkpoints(path)) == CHECKPOINT_MAX
+    note = compaction_note({"branch": "main", "sha": "abc1234", "dirty": 0}, "My Product")
+    assert "next step" in note and "branch main @ abc1234" in note and "Vault project: My Product" in note, note
+    assert "Repo at" not in compaction_note({}) and "Vault project" not in compaction_note({})
+    assert git_state(os.path.join(tempfile.gettempdir(), "no-such-dir-vault-selftest")) == {}
 
 
 def parse_text(text):
@@ -314,9 +452,11 @@ if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
     cmd, rest = (sys.argv[1], sys.argv[2:]) if len(sys.argv) > 1 else ("help", [])
     run = {"find": cmd_find, "get": cmd_get, "session": cmd_session, "hook": cmd_hook, "log": cmd_log,
-           "subagent": cmd_subagent, "selftest": cmd_selftest}.get(cmd, lambda _: print(__doc__))
-    if cmd in ("hook", "session", "subagent"):
-        if ready():  # no vault configured: hooks stay silent
+           "subagent": cmd_subagent, "precompact": cmd_precompact, "checkpoint": cmd_checkpoint,
+           "selftest": cmd_selftest}.get(cmd, lambda _: print(__doc__))
+    if cmd in ("hook", "session", "subagent", "precompact", "checkpoint"):
+        # hook and subagent need a vault; session, precompact and checkpoint do their vault part only when ready()
+        if ready() or cmd in ("session", "precompact", "checkpoint"):
             try:  # a hook must never block or break the prompt
                 run(rest)
             except Exception:  # pylint: disable=broad-except

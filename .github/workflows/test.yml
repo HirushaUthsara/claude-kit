@@ -30,6 +30,36 @@ jobs:
         run: |
           sh plugins/infra-ops/hooks/py.sh plugins/infra-ops/hooks/guard.py selftest
           sh plugins/vault-memory/hooks/py.sh plugins/vault-memory/skills/vault/scripts/vault.py selftest
+          sh plugins/infra-ops/hooks/py.sh plugins/infra-ops/skills/ops-watch/scripts/dbx_status.py selftest
+          sh plugins/infra-ops/hooks/py.sh .github/scripts/privacy_scan.py selftest
+      - name: Session checkpoint and compaction hooks, end to end in a throwaway config folder
+        run: |
+          kit=$(mktemp -d); if command -v cygpath >/dev/null; then kit=$(cygpath -m "$kit"); fi
+          hook() { CLAUDE_KIT_DIR="$kit" sh plugins/vault-memory/hooks/py.sh plugins/vault-memory/skills/vault/scripts/vault.py "$@"; }
+          here=$(pwd -W 2>/dev/null || pwd)  # Windows path on Git Bash: the hooks run native Python
+          echo "{\"cwd\":\"$here\",\"session_id\":\"ci-1\",\"reason\":\"prompt_input_exit\"}" | hook checkpoint
+          test -s "$kit/checkpoints.json" || { echo "checkpoint hook wrote nothing"; exit 1; }
+          out=$(echo "{\"cwd\":\"$here\",\"session_id\":\"ci-2\",\"source\":\"startup\"}" | hook session)
+          case "$out" in *'claude --resume ci-1'*) ;; *) echo "session hook did not point at the last session: [$out]"; exit 1 ;; esac
+          same=$(echo "{\"cwd\":\"$here\",\"session_id\":\"ci-1\",\"source\":\"startup\"}" | hook session)
+          test -z "$same" || { echo "session hook pointed a session at itself: [$same]"; exit 1; }
+          note=$(echo "{\"cwd\":\"$here\",\"trigger\":\"auto\"}" | hook precompact)
+          case "$note" in *'next step'*'Repo at compaction'*) ;; *) echo "precompact note missing parts: [$note]"; exit 1 ;; esac
+          echo 'not json' | hook checkpoint || { echo "checkpoint hook failed on bad input"; exit 1; }
+          echo "hooks ok"
+      - name: ops-watch template is the same in the skill and in examples
+        run: cmp plugins/infra-ops/skills/ops-watch/assets/ops-watch.md examples/claude-kit/ops-watch.md
+      - name: PowerShell scripts parse
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $bad = 0
+          Get-ChildItem -Recurse -Filter *.ps1 plugins | ForEach-Object {
+            $errs = $null
+            [System.Management.Automation.Language.Parser]::ParseFile($_.FullName, [ref]$null, [ref]$errs) | Out-Null
+            if ($errs) { $bad++; $errs | ForEach-Object { Write-Host "$($_.Extent.File):$($_.Extent.StartLineNumber): $($_.Message)" } }
+          }
+          if ($bad) { exit 1 } else { Write-Host "ps1 ok" }
       - name: Hooks behave without any local config
         run: |
           vault=$(echo '{"cwd":"."}' | sh plugins/vault-memory/hooks/py.sh plugins/vault-memory/skills/vault/scripts/vault.py session)
@@ -41,6 +71,15 @@ jobs:
             | sh plugins/infra-ops/hooks/py.sh plugins/infra-ops/hooks/guard.py pre)
           test -z "$quiet" || { echo "guard printed output for a harmless command: $quiet"; exit 1; }
           echo "hooks ok"
+
+  privacy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: No personal or company details in tracked files (CLAUDE.md "Method, not facts")
+        env:
+          PRIVACY_DENYLIST: ${{ secrets.PRIVACY_DENYLIST }}
+        run: python3 -I -S .github/scripts/privacy_scan.py
 
   validate:
     runs-on: ubuntu-latest

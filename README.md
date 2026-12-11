@@ -70,7 +70,9 @@ NotebookLM into a study loop with verified sources, quizzes and a progress track
 - **[handoff](plugins/vault-memory/skills/handoff/SKILL.md)** `/handoff`: record where the work stands and print a
   self-contained resume prompt. Needs `vault` installed next to it for the vault part.
 - Claude Code only: **vault-scout** agent (answers questions that span many notes without filling your context) and
-  hooks (project index at session start, note pointers per prompt, the vault command for subagents).
+  hooks (project index at session start, note pointers per prompt, the vault command for subagents, what to keep
+  when context is compacted, and a pointer to the last session in this folder with its resume command). The
+  compaction and last-session hooks work without a vault.
 
 ### infra-ops
 
@@ -80,6 +82,10 @@ NotebookLM into a study loop with verified sources, quizzes and a progress track
   notebooks and SQL; failed-run and deploy workflows.
 - **[ado-pr-review](plugins/infra-ops/skills/ado-pr-review/SKILL.md)** `/ado-pr-review <link>`: verified Azure DevOps
   PR review, posted only on approval.
+- **[ops-watch](plugins/infra-ops/skills/ops-watch/SKILL.md)**: read-only morning digest (errors, WAF blocks,
+  restarts, failed Databricks runs) and UAT/prod drift check per project, written to the vault. Made to run as a
+  Desktop scheduled task; [setup](plugins/infra-ops/skills/ops-watch/references/scheduled-setup.md) has the
+  read-only permission profile.
 - Claude Code only: agents **code-reviewer**, **log-triage** (read-only incident triage across Azure and Databricks
   logs), **azure-auditor** (read-only drift sweep), and the **security guard** hook.
 
@@ -106,6 +112,8 @@ this repo. Skills create these files when you agree, or you can start from [`exa
 | `guard.json` | security guard | extra prod/uat name patterns, IDs to watch, protected branches |
 | `databricks.md` | databricks-ops, log-triage | environments, CLI profiles, workflows |
 | `log-triage.md` | log-triage | apps, subscriptions, infra stores, known traps |
+| `ops-watch.md` | ops-watch | per project: vault project, environments, bundle targets, drift cadence |
+| `checkpoints.json` | vault-memory hooks | written by the hooks: last session per folder (id, time, branch) |
 | `ado-pr-review.md` | ado-pr-review | organization, project, repos, clone folder |
 | `notebooklm-study.md` | notebooklm-study | your Study HQ URL |
 | `antigravity-factory.md` | antigravity-factory | your agy setup and probe settings |
@@ -127,11 +135,13 @@ A `PreToolUse` hook on shell commands, file reads and searches:
 - **tells you** when a settings file changes mid-session.
 
 It recognises `prod`/`prd`/`uat` in names out of the box; add names that don't say so in `guard.json`. It is
-pattern-based, fails open on internal errors, and ships with 93 self-test cases:
+pattern-based, fails open on internal errors, and ships with 96 self-test cases:
 
 ```
 python3 -I -S plugins/infra-ops/hooks/guard.py selftest
 python3 -I -S plugins/vault-memory/skills/vault/scripts/vault.py selftest
+python3 -I -S plugins/infra-ops/skills/ops-watch/scripts/dbx_status.py selftest
+python3 -I -S .github/scripts/privacy_scan.py              # no personal or company details in tracked files
 ```
 
 ## Make it yours
