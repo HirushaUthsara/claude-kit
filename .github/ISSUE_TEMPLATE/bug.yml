@@ -1,0 +1,41 @@
+name: Bug report
+description: A skill, agent, hook or script doesn't do what it says.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This issue is public. Replace secrets, names, paths, IDs and hostnames with placeholders before you paste anything.
+        For a security problem, use [SECURITY.md](https://github.com/HirushaUthsara/claude-kit/blob/main/SECURITY.md) instead.
+  - type: dropdown
+    id: plugin
+    attributes:
+      label: Where is the problem?
+      options:
+        - vault-memory
+        - infra-ops
+        - toolbox
+        - Installing or updating
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened, and what did you expect?
+      description: Name the skill, agent or hook. For the security guard, include the command and whether it was allowed, asked about or denied.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+    validations:
+      required: true
+  - type: input
+    id: setup
+    attributes:
+      label: Your setup
+      description: Agent and version, operating system, Python version, and how you installed the kit (plugin or npx skills).
+      placeholder: Claude Code (claude --version), Windows 11, Python 3.13, plugin
+    validations:
+      required: true

@@ -37,4 +37,9 @@ Windows, macOS and Linux and `claude plugin validate` on every push.
 
 ## Commits
 
-Small and focused, imperative subject, body says why. Push to `main`.
+Small and focused, imperative subject, body says why. `main` is protected: work on a branch, open a pull request, and
+leave the merge to the maintainer.
+
+The protection names the checks it needs, and they come from the job and matrix names in `test.yml`. If you rename a job
+or change a required matrix entry, `main` waits for a check that no longer exists until the maintainer updates the
+ruleset (Settings > Rules > Rulesets).
