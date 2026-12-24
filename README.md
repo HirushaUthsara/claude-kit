@@ -86,8 +86,8 @@ marketplace** in the same place, or run `claude plugin update <plugin>@claude-ki
 - **Only for the skill that uses it:** the Databricks CLI, `gh`, the Azure DevOps MCP server (named `azure-devops`), and
   `agy`, the Antigravity CLI.
 
-The self-tests run on Windows, macOS and Linux in
-[GitHub Actions](https://github.com/HirushaUthsara/claude-kit/actions/workflows/test.yml).
+The self-tests are set to run on Windows, macOS and Linux for every push:
+[see the latest runs](https://github.com/HirushaUthsara/claude-kit/actions/workflows/test.yml).
 
 </details>
 
@@ -311,9 +311,8 @@ yourself in Claude Code, type its command with the plugin's name in front, as sh
   notebooks and SQL; failed-run and deploy workflows.
 - **[ado-pr-review](plugins/infra-ops/skills/ado-pr-review/SKILL.md)** `/infra-ops:ado-pr-review <link>`: verified Azure
   DevOps PR review, posted only on approval. Needs the Azure DevOps MCP server.
-- **[ops-watch](plugins/infra-ops/skills/ops-watch/SKILL.md)**: read-only morning digest (errors, firewall (WAF)
-  blocks, restarts, failed Databricks runs) and test/prod (UAT/prod) drift check per project, written to the vault. Made to run as a
-  Desktop scheduled task; [setup](plugins/infra-ops/skills/ops-watch/references/scheduled-setup.md) has the
+- **[ops-watch](plugins/infra-ops/skills/ops-watch/SKILL.md)**: read-only morning digest (errors, firewall blocks,
+  restarts, failed Databricks runs) and UAT/prod drift check per project, written to the vault. Made to run as a Desktop scheduled task; [setup](plugins/infra-ops/skills/ops-watch/references/scheduled-setup.md) has the
   read-only permission profile.
 - Claude Code only: agents **code-reviewer**, **log-triage** (read-only incident triage across Azure and Databricks
   logs), **azure-auditor** (read-only drift sweep), and the [**security guard**](#the-security-guard-claude-code) hook.
