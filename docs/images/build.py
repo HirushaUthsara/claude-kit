@@ -91,7 +91,7 @@ TILES = {
     "tile-memory": ("note", "violet", ["I explained this", "to it yesterday."], "vault"),
     "tile-handoff": ("resume", "violet", ["Where were we?"], "handoff"),
     "tile-guard": ("shield", "teal", ["It almost ran that", "against prod."], "security guard"),
-    "tile-review": ("lens", "teal", ["The PR review is", "full of noise."], "ado-pr-review"),
+    "tile-review": ("lens", "teal", ["The PR review is", "full of noise."], "for Azure DevOps"),
     "tile-learn": ("steps", "blue", ["I want to learn this,", "not skim it."], "two learning skills"),
     "tile-strategy": ("fork", "blue", ["I asked for a strategy", "and got a to-do list."], "strategy"),
 }
@@ -112,12 +112,12 @@ def tile(name):
 
 
 # What `vault.py get "<note>"` printed for a made-up 479-token example note: (section, tokens).
-OUTLINE = [("Overview", 45), ("Environments", 60), ("Checkout timeouts", 104), ("Stock import", 75), ("Release steps", 65),
+OUTLINE = [("Title and summary", 37), ("Overview", 45), ("Environments", 60), ("Checkout timeouts", 104), ("Stock import", 75), ("Release steps", 65),
            ("Search relevance", 52), ("Open questions", 41)]
 
 
 def vault(t):
-    out = [rect(1, 1, 598, 498, t["card"], 16, t["line"]),
+    out = [rect(1, 1, 598, 542, t["card"], 16, t["line"]),
            text(28, 42, "One project note", 24, t["ink"], 700), text(572, 42, "about 480 tokens", 20, t["muted"], anchor="end")]
     y = 62
     for name, tok in OUTLINE:
@@ -128,10 +128,10 @@ def vault(t):
                 rect(262, y + 14, round(tok * 2.1), 12, t["violet"] if hot else t["faint"], 6),
                 text(564, y + 27, f"~{tok}", 20, t["ink"] if hot else t["muted"], 700 if hot else 400, "end")]
         y += 44
-    out += [arrow(300, 378, 300, 412, t["violet"]),
-            tinted(20, 424, 560, 56, t["violet"], t, 10),
-            text(300, 459, "The agent reads one section: ~104 tokens", 22, t["ink"], 700, "middle")]
-    return svg(600, 500, "The agent reads one 104-token section, not the whole 480-token note", out)
+    out += [arrow(300, 422, 300, 456, t["violet"]),
+            tinted(20, 468, 560, 56, t["violet"], t, 10),
+            text(300, 503, "The agent reads one section: ~104 tokens", 22, t["ink"], 700, "middle")]
+    return svg(600, 544, "The agent reads one 104-token section, not the whole 480-token note", out)
 
 
 def guard(t):

@@ -13,8 +13,9 @@
   <a href="#your-setup-stays-yours"><b>Your settings</b></a>
 </p>
 
-Skills for engineers who run real systems: give your agent a long-term memory in Obsidian, keep it from touching
-production or printing secrets by accident, and learn new topics properly. Plain Markdown, MIT, made to be adapted.
+Skills for engineers who run real systems: give your agent a long-term memory in Obsidian, make it ask before it changes
+production in Azure or Databricks, stop it printing secrets by accident, and learn new topics properly. Markdown plus a
+few small scripts, MIT, made to be adapted.
 
 ## 30-second setup
 
@@ -44,15 +45,17 @@ something about your setup, such as your vault folder, it asks once and offers t
 
 <br>
 
-The skills work in any agent that reads skills, through [`npx skills`](https://github.com/vercel-labs/skills). This
-copies editable files into your project; add `-g` for all projects:
+Most of the skills work in any agent that reads skills, through [`npx skills`](https://github.com/vercel-labs/skills).
+This copies editable files into your project; add `-g` for all projects:
 
 ```
 npx skills@latest add HirushaUthsara/claude-kit
 ```
 
-It asks which skills and which agent. Update later with `npx skills@latest update`. The hooks, the subagents and the
-security guard need Claude Code.
+It asks which skills and which agent. Update later with `npx skills@latest update`.
+
+The hooks, the subagents and the security guard need Claude Code. `azure-ops`, `ops-watch` and `antigravity-factory` are
+written for it too.
 
 Pick one method per agent: installing both ways gives every skill twice.
 
@@ -65,7 +68,7 @@ Pick one method per agent: installing both ways gives every skill twice.
 
 Every commit here is a new version. To get them automatically, open `/plugin` → **Marketplaces** → **claude-kit** and
 turn on auto-update (it is off by default for third-party marketplaces). To update by hand, choose **Update
-marketplace** in the same place.
+marketplace** in the same place, or run `claude plugin update <plugin>@claude-kit` in a terminal.
 
 </details>
 
@@ -74,11 +77,14 @@ marketplace** in the same place.
 
 <br>
 
-- Python 3.10+ as `python3` (macOS, Linux) or `python` (Windows) for the vault script and the hooks. Standard library
-  only.
-- On Windows the hooks need Git Bash, which Claude Code uses for hooks when it is installed.
-- Other tools (`az`, the Databricks CLI, `gh`, the Azure DevOps MCP server, `agy`) only when you use the skill that
-  needs them.
+- **For the vault script and the hooks:** Python 3.10+ as `python3` (macOS, Linux) or `python` (Windows). Standard
+  library only. On Windows the hooks also need Git Bash, which Claude Code uses for hooks when it is installed.
+- **For vault-memory:** an [Obsidian](https://obsidian.md) vault, which is a folder of Markdown notes.
+- **For the Azure skills and agents:** `az`, run through Claude Code's
+  [PowerShell tool](https://code.claude.com/docs/en/tools-reference#powershell-tool). On macOS and Linux that means
+  installing PowerShell 7 and setting `CLAUDE_CODE_USE_POWERSHELL_TOOL=1`.
+- **Only for the skill that uses it:** the Databricks CLI, `gh`, the Azure DevOps MCP server (named `azure-devops`), and
+  `agy`, the Antigravity CLI.
 
 The self-tests run on Windows, macOS and Linux in
 [GitHub Actions](https://github.com/HirushaUthsara/claude-kit/actions/workflows/test.yml).
@@ -93,7 +99,7 @@ Click the one that sounds like you.
   <a href="#i-explained-this-to-it-yesterday"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/tile-memory-dark.svg"><img src="docs/images/tile-memory-light.svg" width="400" alt="I explained this to it yesterday: the vault skill"></picture></a>
   <a href="#where-were-we"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/tile-handoff-dark.svg"><img src="docs/images/tile-handoff-light.svg" width="400" alt="Where were we? The handoff skill"></picture></a>
   <a href="#it-almost-ran-that-against-prod"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/tile-guard-dark.svg"><img src="docs/images/tile-guard-light.svg" width="400" alt="It almost ran that against prod: the security guard"></picture></a>
-  <a href="#the-pr-review-is-full-of-noise"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/tile-review-dark.svg"><img src="docs/images/tile-review-light.svg" width="400" alt="The PR review is full of noise: the ado-pr-review skill"></picture></a>
+  <a href="#the-pr-review-is-full-of-noise"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/tile-review-dark.svg"><img src="docs/images/tile-review-light.svg" width="400" alt="The PR review is full of noise: the ado-pr-review skill, for Azure DevOps"></picture></a>
   <a href="#i-want-to-learn-this-not-skim-it"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/tile-learn-dark.svg"><img src="docs/images/tile-learn-light.svg" width="400" alt="I want to learn this, not skim it: two learning skills"></picture></a>
   <a href="#i-asked-for-a-strategy-and-got-a-to-do-list"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/tile-strategy-dark.svg"><img src="docs/images/tile-strategy-light.svg" width="400" alt="I asked for a strategy and got a to-do list: the strategy skill"></picture></a>
 </p>
@@ -106,13 +112,16 @@ Keep project knowledge in an Obsidian vault and let the agent read only the sect
 **[vault](plugins/vault-memory/skills/vault/SKILL.md)** finds and reads one section at a time and writes dated updates
 back.
 
+Keep each project's notes in `Projects/<name>/`. On first use it asks where your vault is and which code folder belongs to
+which project.
+
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/images/vault-dark.svg">
-    <img src="docs/images/vault-light.svg" width="600" alt="An example project note of about 480 tokens with seven sections. The agent reads only the Checkout timeouts section, about 104 tokens.">
+    <img src="docs/images/vault-light.svg" width="600" alt="An example project note of about 480 tokens, split into sections. The agent reads only the Checkout timeouts section, about 104 tokens.">
   </picture>
   <br>
-  <sub>A made-up note. The sizes are what the vault script printed for it.</sub>
+  <sub>A made-up note. The section sizes are the vault script's own estimates.</sub>
 </p>
 
 > **Try saying:** "What did we decide about the checkout timeouts?"
@@ -124,7 +133,7 @@ back.
 
 - When a session starts, the agent gets a short index of your project's notes.
 - When you send a message, it gets pointers to notes that look relevant.
-- When a long conversation is compacted, it is told what to keep.
+- When a long conversation is compacted (shortened to free up space), it is told what to keep.
 - When you come back to a folder, it gets a pointer to your last session there and the command to resume it.
 
 The last two work without a vault.
@@ -150,7 +159,8 @@ flowchart TD
 ### It almost ran that against prod
 
 In Claude Code, the infra-ops plugin adds a **security guard**. It checks each command before it runs, then blocks it,
-asks you, or stays out of the way.
+asks you, or stays out of the way. It knows git, Azure, Databricks and Azure DevOps commands. It does not check
+Terraform, `kubectl`, AWS or database clients.
 
 <p align="center">
   <picture>
@@ -212,7 +222,7 @@ commands through it. "Runs" means the guard stays out of the way; Claude Code's 
 
 <br>
 
-[Everything the guard checks](#the-security-guard-claude-code), and what it can't do, is further down.
+[More on what the guard checks](#the-security-guard-claude-code), and what it can't do, is further down.
 
 The guard catches accidents. **[azure-ops](plugins/infra-ops/skills/azure-ops/SKILL.md)** and
 **[databricks-ops](plugins/infra-ops/skills/databricks-ops/SKILL.md)** add the habits: read the current state before
@@ -225,14 +235,15 @@ finding against the source branch, and posts only what you approve.
 
 ```mermaid
 flowchart TD
-    A["Pull request"] --> R["Reviewers read it"]
+    A["Pull request"] --> R["AI reviewers read it"]
     R --> C["Each finding is checked"]
     C -->|"can't confirm"| D["Dropped"]
     C -->|confirmed| Y["You pick"]
     Y --> P["Comments posted"]
 ```
 
-After the author pushes fixes, ask again: it checks each open comment and tells you which are really fixed.
+After the author pushes fixes, ask again: it checks each of your open comments, tells you which are really fixed, and
+marks those as fixed once you agree.
 
 > **Try saying:** "Review this PR", with the link.
 
@@ -294,13 +305,14 @@ yourself in Claude Code, type its command with the plugin's name in front, as sh
 <br>
 
 - **[azure-ops](plugins/infra-ops/skills/azure-ops/SKILL.md)**: change, deploy and track Azure against a written
-  state store (`target` / `intended` / `observed` per resource, drift vs violation, environment parity).
+  state store (`target` / `intended` / `observed` per resource, drift vs violation, environment parity). The store is
+  kept in the project's Claude Code memory.
 - **[databricks-ops](plugins/infra-ops/skills/databricks-ops/SKILL.md)**: safety tiers for bundles, jobs, pipelines,
   notebooks and SQL; failed-run and deploy workflows.
 - **[ado-pr-review](plugins/infra-ops/skills/ado-pr-review/SKILL.md)** `/infra-ops:ado-pr-review <link>`: verified Azure
-  DevOps PR review, posted only on approval.
-- **[ops-watch](plugins/infra-ops/skills/ops-watch/SKILL.md)**: read-only morning digest (errors, WAF blocks,
-  restarts, failed Databricks runs) and UAT/prod drift check per project, written to the vault. Made to run as a
+  DevOps PR review, posted only on approval. Needs the Azure DevOps MCP server.
+- **[ops-watch](plugins/infra-ops/skills/ops-watch/SKILL.md)**: read-only morning digest (errors, firewall (WAF)
+  blocks, restarts, failed Databricks runs) and test/prod (UAT/prod) drift check per project, written to the vault. Made to run as a
   Desktop scheduled task; [setup](plugins/infra-ops/skills/ops-watch/references/scheduled-setup.md) has the
   read-only permission profile.
 - Claude Code only: agents **code-reviewer**, **log-triage** (read-only incident triage across Azure and Databricks
@@ -318,7 +330,8 @@ yourself in Claude Code, type its command with the plugin's name in front, as sh
 - **[notebooklm-study](plugins/toolbox/skills/notebooklm-study/SKILL.md)**: the Study Loop with NotebookLM and a
   Study HQ tracker (the tracker page needs Claude's Artifacts).
 - **[antigravity-factory](plugins/toolbox/skills/antigravity-factory/SKILL.md)**: Claude writes the spec and
-  verifies; the Antigravity CLI implements, test-first, one cycle at a time.
+  verifies; the Antigravity CLI (`agy`) implements, test-first, one cycle at a time. Written for Windows with WSL and
+  Node projects.
 - **[strategy](plugins/toolbox/skills/strategy/SKILL.md)**: form or check a strategy for a product, startup, career or
   personal goal. [Sources](plugins/toolbox/skills/strategy/references/sources.md) credits the thinkers it draws on and
   says where they disagree.
@@ -329,25 +342,28 @@ yourself in Claude Code, type its command with the plugin's name in front, as sh
 
 ## The security guard (Claude Code)
 
-A hook that runs before shell commands, file reads and searches. It matches patterns in the command, so treat it as a
-seat belt and not a lock: if the guard itself fails, the command goes through.
+A hook that runs before shell commands, file reads and searches. It reads the text of a command, so treat it as a seat
+belt and not a lock. It can stop a harmless command that only mentions a risky one, and if the guard itself fails, for
+example because Python is missing, the command goes through.
 
 | It... | When |
 |---|---|
 | **blocks** | printing secrets, `git push --force`, `--no-verify` |
-| **asks you** | production changes, pushes to protected branches, throwing away local work |
+| **asks you** | Azure and Databricks changes in production, pushes to protected branches, throwing away local work |
 | **logs** | Azure, Databricks and Azure DevOps changes and git pushes, with secrets redacted |
 | **tells you** | when a settings file changes mid-session |
 
 <details>
-<summary><b>The full list</b></summary>
+<summary><b>In more detail</b></summary>
 
 <br>
 
 - **Denies** printing secrets: `.env` and credential files, `az ... keys list` / connection strings / Key Vault values
-  without a names-only `--query`, `databricks auth token`, env dumps; `git push --force`; `--no-verify`.
-- **Asks** before production changes (Azure and Databricks writes, `-t prod` deploys, Azure DevOps pipeline runs, PR
-  auto-complete), pushes to protected branches, `--force-with-lease`, `reset --hard`, `clean -f`, `branch -D`.
+  without a names-only `--query`, `databricks auth token`, commands that create credentials, printing the environment;
+  `git push --force`; `--no-verify`.
+- **Asks** before Azure and Databricks writes in production, any command with a prod target (`-t prod`, `TARGET=prod`),
+  Azure DevOps pipeline runs, PRs set to merge by themselves or bypass policies, pushes to protected branches, deleting a
+  remote branch, `--force-with-lease`, `reset --hard`, `clean -f`, `branch -D`, `checkout .` and `restore .`.
 - **Logs** to `~/.claude/audit/<YYYY-MM>.jsonl`.
 
 </details>
@@ -357,8 +373,13 @@ seat belt and not a lock: if the guard itself fails, the command goes through.
 
 <br>
 
-It recognises `prod`/`prd`/`uat` in names out of the box. Add names that don't say so, IDs to watch and your protected
-branches in `guard.json`; [the example](examples/claude-kit/guard.json) shows the format.
+It asks when a name contains `prod`, `production` or `prd` as a word of its own. UAT and staging names are only labelled
+in the log. In `guard.json` ([example](examples/claude-kit/guard.json)):
+
+- `prod`: patterns and IDs of yours that don't say "prod". Put IDs and hostnames under `triggers` as well.
+- `uat`: the same, for the log label.
+- `protected_branches`: replaces the built-in list, which is `main`, `master`, `development`, `develop`, `dev`, `uat`,
+  `prod`, `production` and `release` branches.
 
 </details>
 
@@ -384,7 +405,7 @@ The skills hold the method. Your facts live in `~/.claude/claude-kit/` on your m
 create these files when you agree, or you can start from [`examples/claude-kit/`](examples/claude-kit/).
 
 <details>
-<summary><b>Every file, who reads it and what it holds</b></summary>
+<summary><b>The settings files, who reads them and what they hold</b></summary>
 
 <br>
 
@@ -401,7 +422,11 @@ create these files when you agree, or you can start from [`examples/claude-kit/`
 | `notebooklm-study.md` | notebooklm-study | your Study HQ URL |
 | `antigravity-factory.md` | antigravity-factory | your agy setup and probe settings |
 
-To keep them somewhere else, set `CLAUDE_KIT_DIR`.
+`CLAUDE_KIT_DIR` moves the three `.json` files. The `.md` files stay in `~/.claude/claude-kit/`.
+
+The kit also writes the guard's audit log in `~/.claude/audit/`, a search index of your vault next to the settings files,
+`azure-ops` notes in the project's Claude Code memory, and your progress from `accelerated-learning` in `learning/` in the
+folder you work in, if it can write there.
 
 </details>
 

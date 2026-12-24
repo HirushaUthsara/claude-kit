@@ -1,10 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 132" width="400" height="132" role="img">
-<title>The PR review is full of noise. ado-pr-review</title>
+<title>The PR review is full of noise. for Azure DevOps</title>
 <rect x="1" y="1" width="398" height="130" rx="14" fill="#151b23" stroke="#3d444d" stroke-width="2"/>
 <rect x="18" y="28" width="76" height="76" rx="16" fill="#3fc9bf" stroke="none" stroke-width="2" fill-opacity="0.18"/>
 <g transform="translate(30 40) scale(1.0833333333333333)" fill="none" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9h20M5 19h9M5 29h9" stroke="#a5adb8"/><circle cx="28" cy="25" r="11" stroke="#3fc9bf"/><path d="M36 33l8 8" stroke="#3fc9bf"/></g>
 <text x="112" y="46" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="20" font-weight="650" fill="#f0f6fc" text-anchor="start">The PR review is</text>
 <text x="112" y="73" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="20" font-weight="650" fill="#f0f6fc" text-anchor="start">full of noise.</text>
-<text x="112" y="104" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="17" font-weight="600" fill="#3fc9bf" text-anchor="start">ado-pr-review</text>
+<text x="112" y="104" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="17" font-weight="600" fill="#3fc9bf" text-anchor="start">for Azure DevOps</text>
 <path d="M362 66L380 66M369 57L380 66L369 75" fill="none" stroke="#3fc9bf" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
