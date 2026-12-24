@@ -150,6 +150,11 @@ Fork it and edit the Markdown. Each skill is one folder with a `SKILL.md` (name,
 it, then the method) and any files it needs next to it. Keep facts out of skills: put them in a
 `~/.claude/claude-kit/` file and have the skill read it.
 
+## Contributing
+
+Bug reports, ideas and pull requests are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md). Report security problems
+privately, as [SECURITY.md](SECURITY.md) describes.
+
 ## License
 
 [MIT](LICENSE) © 2026 HirushaUthsara
