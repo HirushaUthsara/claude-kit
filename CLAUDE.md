@@ -19,6 +19,8 @@ A public plugin marketplace (`.claude-plugin/marketplace.json`) with three plugi
   Python 3.10+, and must exit 0 on internal errors (exit 2 blocks the user).
 - **No `version` in `plugin.json`**: every commit is a new version.
 - Adding, removing or renaming a skill or agent: update the README's Reference section and the plugin description.
+- README pictures are drawn by `docs/images/build.py` (light and dark versions). Edit that script and run it, not the
+  `.svg` files. The guard replies quoted in the README are real output: rerun them when a rule's wording changes.
 
 ## Before committing
 

@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 500" width="600" height="500" role="img">
+<title>The agent reads one 104-token section, not the whole 480-token note</title>
+<rect x="1" y="1" width="598" height="498" rx="16" fill="#151b23" stroke="#3d444d" stroke-width="2"/>
+<text x="28" y="42" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="24" font-weight="700" fill="#f0f6fc" text-anchor="start">One project note</text>
+<text x="572" y="42" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="20" font-weight="400" fill="#a5adb8" text-anchor="end">about 480 tokens</text>
+<text x="36" y="89" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="20" font-weight="400" fill="#a5adb8" text-anchor="start">Overview</text>
+<rect x="262" y="76" width="94" height="12" rx="6" fill="#39424e" stroke="none" stroke-width="2"/>
+<text x="564" y="89" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="20" font-weight="400" fill="#a5adb8" text-anchor="end">~45</text>
+<text x="36" y="133" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="20" font-weight="400" fill="#a5adb8" text-anchor="start">Environments</text>
+<rect x="262" y="120" width="126" height="12" rx="6" fill="#39424e" stroke="none" stroke-width="2"/>
+<text x="564" y="133" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="20" font-weight="400" fill="#a5adb8" text-anchor="end">~60</text>
+<rect x="20" y="150" width="560" height="40" rx="8" fill="#a690ff" stroke="none" stroke-width="2" fill-opacity="0.18"/>
+<rect x="20" y="150" width="560" height="40" rx="8" fill="none" stroke="#a690ff" stroke-width="3"/>
+<text x="36" y="177" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="20" font-weight="700" fill="#f0f6fc" text-anchor="start">Checkout timeouts</text>
+<rect x="262" y="164" width="218" height="12" rx="6" fill="#a690ff" stroke="none" stroke-width="2"/>
+<text x="564" y="177" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="20" font-weight="700" fill="#f0f6fc" text-anchor="end">~104</text>
+<text x="36" y="221" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="20" font-weight="400" fill="#a5adb8" text-anchor="start">Stock import</text>
+<rect x="262" y="208" width="158" height="12" rx="6" fill="#39424e" stroke="none" stroke-width="2"/>
+<text x="564" y="221" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="20" font-weight="400" fill="#a5adb8" text-anchor="end">~75</text>
+<text x="36" y="265" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="20" font-weight="400" fill="#a5adb8" text-anchor="start">Release steps</text>
+<rect x="262" y="252" width="136" height="12" rx="6" fill="#39424e" stroke="none" stroke-width="2"/>
+<text x="564" y="265" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="20" font-weight="400" fill="#a5adb8" text-anchor="end">~65</text>
+<text x="36" y="309" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="20" font-weight="400" fill="#a5adb8" text-anchor="start">Search relevance</text>
+<rect x="262" y="296" width="109" height="12" rx="6" fill="#39424e" stroke="none" stroke-width="2"/>
+<text x="564" y="309" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="20" font-weight="400" fill="#a5adb8" text-anchor="end">~52</text>
+<text x="36" y="353" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="20" font-weight="400" fill="#a5adb8" text-anchor="start">Open questions</text>
+<rect x="262" y="340" width="86" height="12" rx="6" fill="#39424e" stroke="none" stroke-width="2"/>
+<text x="564" y="353" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="20" font-weight="400" fill="#a5adb8" text-anchor="end">~41</text>
+<path d="M300 378L300 412M291 401L300 412L309 401" fill="none" stroke="#a690ff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="20" y="424" width="560" height="56" rx="10" fill="#a690ff" stroke="none" stroke-width="2" fill-opacity="0.18"/>
+<text x="300" y="459" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="22" font-weight="700" fill="#f0f6fc" text-anchor="middle">The agent reads one section: ~104 tokens</text>
+</svg>

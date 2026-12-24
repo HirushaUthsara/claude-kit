@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 132" width="400" height="132" role="img">
+<title>The PR review is full of noise. ado-pr-review</title>
+<rect x="1" y="1" width="398" height="130" rx="14" fill="#ffffff" stroke="#d0d7de" stroke-width="2"/>
+<rect x="18" y="28" width="76" height="76" rx="16" fill="#0b7a75" stroke="none" stroke-width="2" fill-opacity="0.1"/>
+<g transform="translate(30 40) scale(1.0833333333333333)" fill="none" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9h20M5 19h9M5 29h9" stroke="#57606a"/><circle cx="28" cy="25" r="11" stroke="#0b7a75"/><path d="M36 33l8 8" stroke="#0b7a75"/></g>
+<text x="112" y="46" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="20" font-weight="650" fill="#1f2937" text-anchor="start">The PR review is</text>
+<text x="112" y="73" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="20" font-weight="650" fill="#1f2937" text-anchor="start">full of noise.</text>
+<text x="112" y="104" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="17" font-weight="600" fill="#0b7a75" text-anchor="start">ado-pr-review</text>
+<path d="M362 66L380 66M369 57L380 66L369 75" fill="none" stroke="#0b7a75" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
