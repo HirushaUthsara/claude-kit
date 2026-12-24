@@ -237,8 +237,8 @@ finding against the source branch, and posts only what you approve.
 flowchart TD
     A["Pull request"] --> R["AI reviewers read it"]
     R --> C["Each finding is checked"]
-    C -->|"can't confirm"| D["Dropped"]
     C -->|confirmed| Y["You pick"]
+    C -->|"can't confirm"| D["Dropped"]
     Y --> P["Comments posted"]
 ```
 
