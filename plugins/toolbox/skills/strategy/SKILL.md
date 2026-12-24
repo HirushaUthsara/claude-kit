@@ -57,8 +57,9 @@ Doing the ordinary work well still matters. It is the price of entry, so say tha
    against one, say so openly and leave the change to them.
 2. **Find their read.** A strategy starts from something they noticed that others miss or put up with. Look for it in
    their own words first. If it isn't there, ask: "What do you see here that most people get wrong or just accept?" If
-   they'd rather you carried on, use the read with the best evidence and label it as your suggestion. Research tests a
-   read. It doesn't replace one.
+   they'd rather you carried on, use the read with the best evidence and label it as your suggestion. If they get stuck,
+   name one thing the field takes for granted and ask whether they agree, because a strong read more often comes out of
+   talking than out of a report. Research tests a read. It doesn't replace one.
 3. **Find the real difficulty.** Work up from basic facts, not from how others do it. List everything in the way, with
    no gaps and no overlaps. Pick the one that decides the outcome and can be beaten.
 4. **Look at the alternatives.** For a product: direct rivals, features built into things people already use,
@@ -120,8 +121,9 @@ rivals. Go longer only if they ask. Leave out framework names, scores and test r
 
 1. **The strategy,** in one to three sentences.
 2. **Why:** what is really going on, with the evidence.
-3. **What it changes:** two or three things that only make sense because of this choice. For a product, cover what it is
-   and how people hear about it. These are consequences, not steps.
+3. **What it changes:** two or three things that only make sense because of this choice. For a product, show the same
+   idea twice: in what they build and in how they talk about it. If either would suit any rival just as well, it isn't
+   carrying the strategy yet. These are consequences, not steps.
 4. **What it gives up.**
 5. **The runner-up,** and when it would be the right choice.
 6. **What could break it:** the shakiest point, what they'd see if it were wrong, and the cheapest way to find out.
