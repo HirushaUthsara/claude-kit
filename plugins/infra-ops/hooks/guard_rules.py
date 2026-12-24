@@ -595,7 +595,7 @@ CASES = [
     ("Bash", "alembic upgrade head --sql", None),
     ("Bash", "alembic check && alembic history && alembic revision --autogenerate -m \"upgrade users\"", None),
     ("Bash", "DATABASE_URL=postgresql+psycopg://app:x@localhost:5433/t alembic upgrade head", None),
-    ("Bash", "export DATABASE_URL=postgresql://app:x@db.example.com/t\nalembic upgrade head", "ask"),
+    ("Bash", "export DATABASE_URL=postgresql://app:x@example.com/t\nalembic upgrade head", "ask"),
     ("Bash", "DATABASE_URL=postgresql://app:x@localhost/contosoprod alembic upgrade head", "ask"),
     ("Bash", "bash -c \"cd api && alembic upgrade head\"", "ask"),
     ("PowerShell", "az containerapp exec -n contosouatapi01 -g rg-contoso-uat-01 --command \"alembic upgrade head\"", "ask"),
