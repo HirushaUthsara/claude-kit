@@ -225,15 +225,14 @@ finding against the source branch, and posts only what you approve.
 
 ```mermaid
 flowchart TD
-    A["Azure DevOps pull request"] --> R["Independent reviewers read the change"]
-    R --> C{"Does the problem<br/>really happen?"}
+    A["Pull request"] --> R["Reviewers read it"]
+    R --> C["Each finding is checked"]
     C -->|"can't confirm"| D["Dropped"]
-    C -->|confirmed| Y{"You pick"}
-    Y -->|post| P["Comment on the line"]
-    Y -->|skip| D
-    P --> F["Author pushes fixes"]
-    F --> K["It checks each thread again"]
+    C -->|confirmed| Y["You pick"]
+    Y --> P["Comments posted"]
 ```
+
+After the author pushes fixes, ask again: it checks each open comment and tells you which are really fixed.
 
 > **Try saying:** "Review this PR", with the link.
 
