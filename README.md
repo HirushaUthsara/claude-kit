@@ -61,6 +61,10 @@ approve. It re-checks threads after the author pushes fixes.
 `accelerated-learning` tutors one checkable idea at a time from your real baseline. `notebooklm-study` turns
 NotebookLM into a study loop with verified sources, quizzes and a progress tracker.
 
+**"I asked for a strategy and got a to-do list."**
+`strategy` helps you reach one clear choice for a product, a career or a goal that keeps slipping, with what it costs
+and what could prove it wrong. It also tells you plainly when what you have is a goal or a plan.
+
 ## Reference
 
 ### vault-memory
@@ -97,6 +101,9 @@ NotebookLM into a study loop with verified sources, quizzes and a progress track
   Study HQ tracker (the tracker page needs Claude's Artifacts).
 - **[antigravity-factory](plugins/toolbox/skills/antigravity-factory/SKILL.md)**: Claude writes the spec and
   verifies; the Antigravity CLI implements, test-first, one cycle at a time.
+- **[strategy](plugins/toolbox/skills/strategy/SKILL.md)**: form or check a strategy for a product, startup, career or
+  personal goal. [Sources](plugins/toolbox/skills/strategy/references/sources.md) credits the thinkers it draws on and
+  says where they disagree.
 - **[windows-perf-diagnosis](plugins/toolbox/skills/windows-perf-diagnosis/SKILL.md)**: read-only diagnosis of a
   slow, freezing or crashing Windows PC with bundled PowerShell scripts; ends in a short, prioritised report.
 
