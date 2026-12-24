@@ -312,7 +312,8 @@ yourself in Claude Code, type its command with the plugin's name in front, as sh
 - **[ado-pr-review](plugins/infra-ops/skills/ado-pr-review/SKILL.md)** `/infra-ops:ado-pr-review <link>`: verified Azure
   DevOps PR review, posted only on approval. Needs the Azure DevOps MCP server.
 - **[ops-watch](plugins/infra-ops/skills/ops-watch/SKILL.md)**: read-only morning digest (errors, firewall blocks,
-  restarts, failed Databricks runs) and UAT/prod drift check per project, written to the vault. Made to run as a Desktop scheduled task; [setup](plugins/infra-ops/skills/ops-watch/references/scheduled-setup.md) has the
+  restarts, failed Databricks runs) and UAT/prod drift check per project, written to the vault. Made to run as a
+  Desktop scheduled task; [setup](plugins/infra-ops/skills/ops-watch/references/scheduled-setup.md) has the
   read-only permission profile.
 - Claude Code only: agents **code-reviewer**, **log-triage** (read-only incident triage across Azure and Databricks
   logs), **azure-auditor** (read-only drift sweep), and the [**security guard**](#the-security-guard-claude-code) hook.
