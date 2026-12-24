@@ -159,8 +159,8 @@ flowchart TD
 ### It almost ran that against prod
 
 In Claude Code, the infra-ops plugin adds a **security guard**. It checks each command before it runs, then blocks it,
-asks you, or stays out of the way. It knows git, Azure, Databricks and Azure DevOps commands. It does not check
-Terraform, `kubectl`, AWS or database clients.
+asks you, or stays out of the way. It knows git, Azure, Databricks and Azure DevOps commands, pull request merges,
+Alembic and `psql`. It does not check Terraform, `kubectl`, AWS or other database clients.
 
 <p align="center">
   <picture>
@@ -204,6 +204,13 @@ commands through it. "Runs" means the guard stays out of the way; Claude Code's 
 
 > **Blocked.** Blocked by the security guard: force-push rewrites shared history; push a new commit instead, or let the
 > user force-push themselves
+
+</details>
+<details>
+<summary><code>alembic upgrade head</code></summary>
+
+> **Asks you.** Security guard: may change a shared database (`alembic upgrade`); a local one runs without asking when
+> the command names its host, e.g. localhost. Approve only if you intended this.
 
 </details>
 <details>
@@ -349,8 +356,8 @@ example because Python is missing, the command goes through.
 | It... | When |
 |---|---|
 | **blocks** | printing secrets, `git push --force`, `--no-verify` |
-| **asks you** | Azure and Databricks changes in production, pushes to protected branches, throwing away local work |
-| **logs** | Azure, Databricks and Azure DevOps changes and git pushes, with secrets redacted |
+| **asks you** | Azure and Databricks changes in production, database changes, merges, pushes to protected branches, throwing away local work |
+| **logs** | Azure, Databricks, database and Azure DevOps changes, merges and git pushes, with secrets redacted |
 | **tells you** | when a settings file changes mid-session |
 
 <details>
@@ -363,7 +370,12 @@ example because Python is missing, the command goes through.
   `git push --force`; `--no-verify`.
 - **Asks** before Azure and Databricks writes in production, any command with a prod target (`-t prod`, `TARGET=prod`),
   Azure DevOps pipeline runs, PRs set to merge by themselves or bypass policies, pushes to protected branches, deleting a
-  remote branch, `--force-with-lease`, `reset --hard`, `clean -f`, `branch -D`, `checkout .` and `restore .`.
+  remote branch, merging a pull request with `gh` or `az repos`, `--force-with-lease`, `reset --hard`, `clean -f`,
+  `branch -D`, `checkout .` and `restore .`.
+- **Asks** before `alembic upgrade`, `downgrade` and `stamp`, `pg_restore`, `dropdb`, and `psql` unless it only reads.
+  It can't see which database a config file points to, so it asks every time, except when the command itself names this
+  machine, such as `psql -h localhost`. A migration started inside a Python script or a Makefile gets past it: the
+  strongest protection is to give the agent no write login for a shared database.
 - **Logs** to `~/.claude/audit/<YYYY-MM>.jsonl`.
 
 </details>
@@ -388,7 +400,7 @@ in the log. In `guard.json` ([example](examples/claude-kit/guard.json)):
 
 <br>
 
-The guard ships with 96 self-test cases. From a clone of this repo:
+The guard ships with 140 self-test cases. From a clone of this repo:
 
 ```
 python3 -I -S plugins/infra-ops/hooks/guard.py selftest
