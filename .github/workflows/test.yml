@@ -32,6 +32,7 @@ jobs:
           sh plugins/vault-memory/hooks/py.sh plugins/vault-memory/skills/vault/scripts/vault.py selftest
           sh plugins/infra-ops/hooks/py.sh plugins/infra-ops/skills/ops-watch/scripts/dbx_status.py selftest
           sh plugins/infra-ops/hooks/py.sh .github/scripts/privacy_scan.py selftest
+          sh plugins/dev-flow/hooks/py.sh plugins/dev-flow/skills/build/scripts/flow.py selftest
       - name: Session checkpoint and compaction hooks, end to end in a throwaway config folder
         run: |
           kit=$(mktemp -d); if command -v cygpath >/dev/null; then kit=$(cygpath -m "$kit"); fi
@@ -98,3 +99,5 @@ jobs:
           bash -n plugins/toolbox/skills/antigravity-factory/agy-turn.sh
           sh -n plugins/infra-ops/hooks/py.sh
           sh -n plugins/vault-memory/hooks/py.sh
+          sh -n plugins/dev-flow/hooks/py.sh
+          sh -n plugins/dev-flow/skills/build/scripts/flow.sh

@@ -34,6 +34,9 @@ Then install the plugins you want, one command at a time:
 /plugin install infra-ops@claude-kit
 ```
 ```
+/plugin install dev-flow@claude-kit
+```
+```
 /plugin install toolbox@claude-kit
 ```
 
@@ -83,8 +86,8 @@ marketplace** in the same place, or run `claude plugin update <plugin>@claude-ki
 - **For the Azure skills and agents:** `az`, run through Claude Code's
   [PowerShell tool](https://code.claude.com/docs/en/tools-reference#powershell-tool). On macOS and Linux that means
   installing PowerShell 7 and setting `CLAUDE_CODE_USE_POWERSHELL_TOOL=1`.
-- **Only for the skill that uses it:** the Databricks CLI, `gh`, the Azure DevOps MCP server (named `azure-devops`), and
-  `agy`, the Antigravity CLI.
+- **Only for the skill that uses it:** the Databricks CLI, `gh`, the Azure DevOps MCP server (named `azure-devops`),
+  `agy` (the Antigravity CLI), and Docker for `dev-flow`'s migration rehearsal.
 
 The self-tests are set to run on Windows, macOS and Linux for every push:
 [see the latest runs](https://github.com/HirushaUthsara/claude-kit/actions/workflows/test.yml).
@@ -103,6 +106,8 @@ Click the one that sounds like you.
   <a href="#i-want-to-learn-this-not-skim-it"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/tile-learn-dark.svg"><img src="docs/images/tile-learn-light.svg" width="400" alt="I want to learn this, not skim it: two learning skills"></picture></a>
   <a href="#i-asked-for-a-strategy-and-got-a-to-do-list"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/tile-strategy-dark.svg"><img src="docs/images/tile-strategy-light.svg" width="400" alt="I asked for a strategy and got a to-do list: the strategy skill"></picture></a>
 </p>
+
+Or: [it said done, and it wasn't](#it-said-done-and-it-wasnt).
 
 Something else, like a slow Windows PC or a morning check on Azure? It's in the [full list](#reference).
 
@@ -159,8 +164,8 @@ flowchart TD
 ### It almost ran that against prod
 
 In Claude Code, the infra-ops plugin adds a **security guard**. It checks each command before it runs, then blocks it,
-asks you, or stays out of the way. It knows git, Azure, Databricks and Azure DevOps commands. It does not check
-Terraform, `kubectl`, AWS or database clients.
+asks you, or stays out of the way. It knows git, Azure, Databricks and Azure DevOps commands, pull request merges,
+Alembic and `psql`. It does not check Terraform, `kubectl`, AWS or other database clients.
 
 <p align="center">
   <picture>
@@ -207,6 +212,13 @@ commands through it. "Runs" means the guard stays out of the way; Claude Code's 
 
 </details>
 <details>
+<summary><code>alembic upgrade head</code></summary>
+
+> **Asks you.** Security guard: may change a shared database (`alembic upgrade`); a local one runs without asking when
+> the command names its host, e.g. localhost. Approve only if you intended this.
+
+</details>
+<details>
 <summary><code>az containerapp update -n contoso-api-prod -g rg-contoso-prod --image contoso/api:2</code></summary>
 
 > **Asks you.** Security guard: Azure change in production (`az containerapp update`). Approve only if you intended
@@ -227,6 +239,46 @@ commands through it. "Runs" means the guard stays out of the way; Claude Code's 
 The guard catches accidents. **[azure-ops](plugins/infra-ops/skills/azure-ops/SKILL.md)** and
 **[databricks-ops](plugins/infra-ops/skills/databricks-ops/SKILL.md)** add the habits: read the current state before
 changing it, explain what a change could break and how to undo it, and get one approval per irreversible command.
+
+### It said done, and it wasn't
+
+The **dev-flow** plugin takes one line to a tested change, and stops for you twice: when a wrong design is cheap to
+change, and when a wrong test is.
+
+```mermaid
+flowchart TD
+    A["/dev-flow:design<br/>one line from you"] --> S1{{"You approve the design<br/>and its numbered rules"}}
+    S1 --> S2{{"You see each rule's test<br/>failing, and approve them"}}
+    S2 --> B["/dev-flow:build<br/>tests locked, fresh session"]
+    B --> C["The repo's check decides<br/>when it is done"]
+    C --> R["A reviewer that can only read<br/>compares it with the spec"]
+    R --> M["You merge"]
+```
+
+**[build](plugins/dev-flow/skills/build/SKILL.md)** starts only when you type it, and refuses to start if the hooks that
+lock the tests aren't running. For a one-line fix, skip all of this and just ask.
+
+> **Try saying:** "/dev-flow:design keep every reading instead of overwriting the last one"
+
+<details>
+<summary>What is enforced, and what isn't</summary>
+
+<br>
+
+| | |
+|---|---|
+| Starting a build | Only you can: it needs your typed command |
+| Editing an approved test, the spec, or a test config file | Refused |
+| Changing one through the shell instead | Not refused, but found when Claude tries to finish, and again by CI |
+| Finishing while the check fails | Sent back with the output; after three failures it stops and tells you |
+| Migrations | Rehearsed on a throwaway Postgres in Docker, after proving that the project really points there |
+| Cheating inside the product code, such as a special case for a test's value | Not blocked: the reviewer looks for it |
+| A new dependency | Claude is told to ask first; nothing enforces it |
+
+CI reports a changed test only if you make that check required, and a pull request can edit its own CI file.
+`/dev-flow:setup` prepares a repo once and says which switches are yours to set. It covers GitHub and Azure DevOps.
+
+</details>
 
 ### The PR review is full of noise
 
@@ -280,7 +332,7 @@ goal that keeps slipping. It also tells you plainly when what you have is a goal
 
 ## Reference
 
-Three plugins. Open one to see everything in it. Most skills start by themselves when your request fits. To start one
+Four plugins. Open one to see everything in it. Most skills start by themselves when your request fits. To start one
 yourself in Claude Code, type its command with the plugin's name in front, as shown.
 
 <details>
@@ -321,6 +373,26 @@ yourself in Claude Code, type its command with the plugin's name in front, as sh
 </details>
 
 <details>
+<summary><b>dev-flow</b>: from one line to a tested change (3 skills, 1 agent, hooks)</summary>
+
+<br>
+
+Claude Code only. You start each step by typing it.
+
+- **[setup](plugins/dev-flow/skills/setup/SKILL.md)** `/dev-flow:setup`: once per repo. One check command, a small
+  settings file (`.dev-flow.json`), and a CI step, on a branch for you to review.
+- **[design](plugins/dev-flow/skills/design/SKILL.md)** `/dev-flow:design <what you want>`: reads the code, asks its
+  questions together, shows the design as a local page, then shows a failing test for every rule.
+- **[build](plugins/dev-flow/skills/build/SKILL.md)** `/dev-flow:build`: locks those tests and works until the check
+  passes. `/dev-flow:build accept` approves tests that changed since. With `your_part` on, it leaves one key piece for you
+  to write.
+- **spec-reviewer** agent: compares the change with its spec. It has no tool that can edit or run anything.
+- Two ideas come from others: asking in rounds and recording only decisions that are hard to undo, from Matt Pocock's
+  skills; and fixing only the review findings that a run proves, from Lauren Tan's pstack.
+
+</details>
+
+<details>
 <summary><b>toolbox</b>: learning, strategy, a build loop and Windows diagnosis (5 skills)</summary>
 
 <br>
@@ -349,8 +421,8 @@ example because Python is missing, the command goes through.
 | It... | When |
 |---|---|
 | **blocks** | printing secrets, `git push --force`, `--no-verify` |
-| **asks you** | Azure and Databricks changes in production, pushes to protected branches, throwing away local work |
-| **logs** | Azure, Databricks and Azure DevOps changes and git pushes, with secrets redacted |
+| **asks you** | Azure and Databricks changes in production, database changes, merges, pushes to protected branches, throwing away local work |
+| **logs** | Azure, Databricks, database and Azure DevOps changes, merges and git pushes, with secrets redacted |
 | **tells you** | when a settings file changes mid-session |
 
 <details>
@@ -363,7 +435,12 @@ example because Python is missing, the command goes through.
   `git push --force`; `--no-verify`.
 - **Asks** before Azure and Databricks writes in production, any command with a prod target (`-t prod`, `TARGET=prod`),
   Azure DevOps pipeline runs, PRs set to merge by themselves or bypass policies, pushes to protected branches, deleting a
-  remote branch, `--force-with-lease`, `reset --hard`, `clean -f`, `branch -D`, `checkout .` and `restore .`.
+  remote branch, merging a pull request with `gh` or `az repos`, `--force-with-lease`, `reset --hard`, `clean -f`,
+  `branch -D`, `checkout .` and `restore .`.
+- **Asks** before `alembic upgrade`, `downgrade` and `stamp`, `pg_restore`, `dropdb`, and `psql` unless it only reads.
+  It can't see which database a config file points to, so it asks every time, except when the command itself names this
+  machine, such as `psql -h localhost`. A migration started inside a Python script or a Makefile gets past it: the
+  strongest protection is to give the agent no write login for a shared database.
 - **Logs** to `~/.claude/audit/<YYYY-MM>.jsonl`.
 
 </details>
@@ -388,12 +465,13 @@ in the log. In `guard.json` ([example](examples/claude-kit/guard.json)):
 
 <br>
 
-The guard ships with 96 self-test cases. From a clone of this repo:
+The guard ships with 140 self-test cases. From a clone of this repo:
 
 ```
 python3 -I -S plugins/infra-ops/hooks/guard.py selftest
 python3 -I -S plugins/vault-memory/skills/vault/scripts/vault.py selftest
 python3 -I -S plugins/infra-ops/skills/ops-watch/scripts/dbx_status.py selftest
+python3 -I -S plugins/dev-flow/skills/build/scripts/flow.py selftest
 python3 -I -S .github/scripts/privacy_scan.py              # no personal or company details in tracked files
 ```
 
@@ -417,12 +495,13 @@ create these files when you agree, or you can start from [`examples/claude-kit/`
 | `databricks.md` | databricks-ops, log-triage | environments, CLI profiles, workflows |
 | `log-triage.md` | log-triage | apps, subscriptions, infra stores, known traps |
 | `ops-watch.md` | ops-watch | per project: vault project, environments, bundle targets, drift cadence |
+| `dev-flow-state/` | dev-flow hooks | written by the hooks: which build is open in each repo, and copies of its approved tests |
 | `checkpoints.json` | vault-memory hooks | written by the hooks: last session per folder (id, time, branch) |
 | `ado-pr-review.md` | ado-pr-review | organization, project, repos, clone folder |
 | `notebooklm-study.md` | notebooklm-study | your Study HQ URL |
 | `antigravity-factory.md` | antigravity-factory | your agy setup and probe settings |
 
-`CLAUDE_KIT_DIR` moves the three `.json` files. The `.md` files stay in `~/.claude/claude-kit/`.
+`CLAUDE_KIT_DIR` moves the three `.json` files and `dev-flow-state/`. The `.md` files stay in `~/.claude/claude-kit/`.
 
 The kit also writes the guard's audit log in `~/.claude/audit/`, a search index of your vault next to the settings files,
 `azure-ops` notes in the project's Claude Code memory, and your progress from `accelerated-learning` in `learning/` in the

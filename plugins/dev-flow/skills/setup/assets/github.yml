@@ -1,0 +1,26 @@
+name: check
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # the lock is compared with the base branch, so the history is needed
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Approved tests are unchanged
+        env:
+          BASE: ${{ github.base_ref }}
+        run: python .dev-flow/verify_lock.py "origin/$BASE"
+      # Install what the project needs here.
+      - name: Check
+        if: ${{ !cancelled() }}
+        run: python scripts/check.py

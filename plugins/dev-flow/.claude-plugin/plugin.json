@@ -1,0 +1,7 @@
+{
+  "name": "dev-flow",
+  "description": "A development flow with two stops for the user: the design and its rules, then the failing tests. After that the approved tests are locked and Claude works until the repo's own check passes, with a reviewer that can't edit and database migrations rehearsed on a throwaway Postgres.",
+  "author": { "name": "HirushaUthsara", "url": "https://github.com/HirushaUthsara" },
+  "license": "MIT",
+  "keywords": ["workflow", "tests", "tdd", "spec", "code-review", "alembic", "postgres"]
+}

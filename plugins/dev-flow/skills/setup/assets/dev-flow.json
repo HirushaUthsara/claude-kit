@@ -1,0 +1,18 @@
+{
+  "base": "origin/main",
+  "check": "python scripts/check.py",
+  "test_one": "python -m pytest -q {test}",
+  "specs": "docs/specs",
+  "decisions": "docs/decisions",
+  "protect": ["scripts/check.py", ".dev-flow/verify_lock.py", ".github/workflows/check.yml"],
+  "your_part": false,
+  "check_timeout": 540,
+  "database": {
+    "env": "DATABASE_URL",
+    "scheme": "postgresql",
+    "image": "postgres:17-alpine",
+    "alembic": "alembic",
+    "seed": "python scripts/seed_rehearsal.py",
+    "test": "python -m pytest -q tests/db"
+  }
+}

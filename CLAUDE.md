@@ -1,7 +1,7 @@
 # claude-kit: maintaining this repo
 
-A public plugin marketplace (`.claude-plugin/marketplace.json`) with three plugins under `plugins/`:
-`vault-memory`, `infra-ops`, `toolbox`. Each plugin has `.claude-plugin/plugin.json` and any of `skills/<name>/SKILL.md`,
+A public plugin marketplace (`.claude-plugin/marketplace.json`) with four plugins under `plugins/`:
+`vault-memory`, `infra-ops`, `dev-flow`, `toolbox`. Each plugin has `.claude-plugin/plugin.json` and any of `skills/<name>/SKILL.md`,
 `agents/<name>.md`, `hooks/hooks.json`.
 
 ## Rules
@@ -11,7 +11,8 @@ A public plugin marketplace (`.claude-plugin/marketplace.json`) with three plugi
   offers to create on first use. Never commit personal names, emails, local paths, secrets, subscription/tenant/
   workspace IDs, internal hostnames or company names. Examples use placeholders (`contoso`, `00000000-...`).
 - **Self-contained skills.** Everything a skill uses sits in its own folder (`scripts/`, `references/`, `assets/`),
-  referenced via `${CLAUDE_SKILL_DIR}` so the folder also works when copied by `npx skills add`.
+  referenced via `${CLAUDE_SKILL_DIR}` so the folder also works when copied by `npx skills add`. The one exception is
+  `dev-flow`: its three skills share the scripts in `build/scripts/`, and they are no use without the plugin's hooks.
 - **Skill format.** Frontmatter `name` equals the folder name (lowercase, hyphens); `description` says what it does
   and when to use it, third person, under 1,024 characters. Keep `SKILL.md` under 500 lines; move detail into
   reference files one level deep.
@@ -28,10 +29,13 @@ A public plugin marketplace (`.claude-plugin/marketplace.json`) with three plugi
 python3 -I -S plugins/infra-ops/hooks/guard.py selftest
 python3 -I -S plugins/vault-memory/skills/vault/scripts/vault.py selftest
 python3 -I -S plugins/infra-ops/skills/ops-watch/scripts/dbx_status.py selftest
+python3 -I -S plugins/dev-flow/skills/build/scripts/flow.py selftest
 python3 -I -S .github/scripts/privacy_scan.py
 ```
 
 (`python` instead of `python3` on Windows.) A guard rule change needs a new case in `CASES` in `guard_rules.py`.
+A way round the test lock needs a new line in `cheats` in `selftest.py`. CI has no Docker database, so after changing
+`rehearse.py` run it by hand on a repo with a migration.
 The privacy scan catches real-looking emails, user folders, GUIDs, Azure DevOps orgs and cloud hostnames; company
 and client names come from the `PRIVACY_DENYLIST` repository secret, so still read the staged diff for anything
 personal or company-specific (see Rules). GitHub Actions runs the self-tests on
