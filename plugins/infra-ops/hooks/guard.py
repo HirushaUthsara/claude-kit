@@ -1,7 +1,8 @@
 """Security guard for Claude Code hooks. Stdlib only; run as: python -I -S guard.py <mode>
 
-  pre       PreToolUse: production-change gate (ask), secret guard (deny), git safety (deny/ask)
-  post      PostToolUse (async): append Azure / Databricks / git / Azure DevOps changes to
+  pre       PreToolUse: production-change, database and merge gate (ask), secret guard (deny),
+            git safety (deny/ask)
+  post      PostToolUse (async): append Azure / Databricks / database / git / Azure DevOps changes to
             ~/.claude/audit/<YYYY-MM>.jsonl
   config    ConfigChange: tell the user a settings file changed during the session
   selftest  run the built-in cases in guard_rules.py (exit 1 on any failure)
@@ -22,7 +23,8 @@ import sys
 # A rule in guard_rules.py can only fire if one of these appears in the (lowercased) hook input.
 TRIGGERS = (".env", "databrickscfg", "pgpass", "git-credentials", ".netrc", "id_rsa", "id_ed25519",
             "prod", "prd", "uat", ".sh", ".ps1", "printenv", "env:", "export -p",
-            "pipelines_write", "pull_request_write")
+            "pipelines_write", "pull_request_write", "merge_pull_request",
+            "alembic", "psql", "pg_restore", "dropdb")
 
 
 def config():
@@ -41,6 +43,8 @@ def needs_check(raw, extra=()):
         return True
     if ("az" in raw or "databricks" in raw) and any(t in raw for t in (
             "key", "secret", "token", "credential", "connection", "appsettings", "publishing", "rbac")):
+        return True
+    if "gh" in raw and "merge" in raw or "repos" in raw and any(t in raw for t in ("completed", "auto-complete", "bypass-policy")):
         return True
     if "git" in raw and any(t in raw for t in ("push", "commit", "reset", "clean", "branch", "checkout", "restore")):
         return True

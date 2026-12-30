@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<!-- Fill the {{...}} parts and repeat blocks as needed. No outside files, fonts or scripts: this page must work offline
+     and send nothing anywhere. Draw the picture as inline SVG with class names from below, so it works in dark mode. -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<title>{{Title}}</title>
+<style>
+  :root { color-scheme: light dark; --ink: #1c2430; --soft: #5a6675; --line: #d5dbe3; --paper: #fbfcfd; --card: #fff;
+          --mark: #0b6e63; --mark-soft: #e2f2ef; }
+  @media (prefers-color-scheme: dark) {
+    :root { --ink: #e8ecf1; --soft: #a2adba; --line: #35404d; --paper: #141a21; --card: #1b232c; --mark: #5cc9ba;
+            --mark-soft: #17332f; } }
+  * { box-sizing: border-box; }
+  body { margin: 0 auto; max-width: 880px; padding: 40px 24px 80px; background: var(--paper); color: var(--ink);
+         font: 16px/1.55 system-ui, "Segoe UI", sans-serif; }
+  h1 { font-size: 30px; line-height: 1.2; margin: 0 0 8px; text-wrap: balance; }
+  h2 { font-size: 19px; margin: 40px 0 12px; }
+  h3 { font-size: 16px; margin: 0 0 6px; }
+  p { margin: 0 0 12px; max-width: 68ch; }
+  .lead { color: var(--soft); font-size: 18px; }
+  .options { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 16px; }
+  .option { border: 1px solid var(--line); border-radius: 8px; padding: 16px; background: var(--card); }
+  .option.pick { border: 2px solid var(--mark); }
+  .tag { color: var(--mark); font-weight: 600; font-size: 14px; }
+  dl { margin: 0; } dt { font-weight: 600; font-size: 14px; margin-top: 8px; } dd { margin: 0; color: var(--soft); }
+  figure { margin: 0; overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; padding: 16px;
+           background: var(--card); }
+  figcaption { color: var(--soft); font-size: 14px; margin-top: 8px; }
+  svg text { fill: var(--ink); font: 14px system-ui, "Segoe UI", sans-serif; }
+  svg .box { fill: var(--card); stroke: var(--soft); } svg .new { fill: var(--mark-soft); stroke: var(--mark); }
+  svg .arrow { stroke: var(--soft); fill: none; stroke-width: 1.5; }
+  ol.rules { list-style: none; padding: 0; margin: 0; }
+  ol.rules li { display: grid; grid-template-columns: 44px 1fr; padding: 12px 0; border-top: 1px solid var(--line); }
+  ol.rules b { color: var(--mark); }
+  ul { padding-left: 20px; } li { max-width: 68ch; }
+  code { font: 14px ui-monospace, Consolas, monospace; }
+</style>
+
+<h1>{{What will be true when this is done}}</h1>
+<p class="lead">{{Why, in one sentence}}</p>
+
+<h2>The choice</h2>
+<div class="options">
+  <section class="option pick">
+    <p class="tag">Recommended</p>
+    <h3>{{Name of the pick}}</h3>
+    <p>{{How it works, two or three sentences}}</p>
+    <dl><dt>Good because</dt><dd>{{...}}</dd><dt>Costs</dt><dd>{{...}}</dd><dt>To undo</dt><dd>{{...}}</dd></dl>
+  </section>
+  <section class="option">
+    <h3>{{Name of a real alternative}}</h3>
+    <p>{{How it works}}</p>
+    <dl><dt>Pick this if</dt><dd>{{what would make it right}}</dd><dt>Costs</dt><dd>{{...}}</dd></dl>
+  </section>
+</div>
+
+<h2>How it fits together</h2>
+<figure>
+  {{inline SVG: existing parts with class="box", new or changed parts with class="new"}}
+  <figcaption>{{What to notice. Green parts are new or changed}}</figcaption>
+</figure>
+
+<h2>The rules</h2>
+<p>Each one will get a test. If a rule is missing or wrong, now is the cheapest time to say so.</p>
+<ol class="rules">
+  <li><b>R1</b><span>{{One result, stated so that a run can show it true or false}}</span></li>
+</ol>
+
+<h2>Not included</h2>
+<ul><li>{{What someone might expect but won't get}}</li></ul>
+
+<h2>What I could not check</h2>
+<ul><li>{{Assumption, and what changes if it is wrong}}</li></ul>
+</html>

@@ -1,0 +1,21 @@
+# In Azure Repos a pipeline runs on a pull request only through a build validation policy on the target branch.
+trigger: none
+
+pool:
+  vmImage: ubuntu-latest
+
+steps:
+  - checkout: self
+    fetchDepth: 0 # the lock is compared with the base branch, so the history is needed
+  - task: UsePythonVersion@0
+    inputs:
+      versionSpec: "3.13"
+  - bash: python .dev-flow/verify_lock.py "origin/${TARGET#refs/heads/}"
+    displayName: Approved tests are unchanged
+    condition: and(succeeded(), eq(variables['Build.Reason'], 'PullRequest'))
+    env:
+      TARGET: $(System.PullRequest.TargetBranch)
+  # Install what the project needs here.
+  - bash: python scripts/check.py
+    displayName: Check
+    condition: not(canceled())

@@ -92,8 +92,35 @@ REDACT = [
     (re.compile(r"(?i)(--(?:password|secret|value|admin-password|client-secret|sas-token|account-key)[\s=]+)(\"[^\"]*\"|'[^']*'|\S+)"), r"\1<redacted>"),
     (re.compile(r"eyJ[\w-]{10,}\.[\w-]{10,}\.[\w-]*"), "<jwt>"),
     (re.compile(r"\bdapi[0-9a-f]{32}\b"), "<dbx-token>"),
-    (re.compile(r"(postgres(?:ql)?://[^:\s/]+:)[^@\s]+@"), r"\1<redacted>@"),
+    (re.compile(r"(postgres(?:ql)?(?:\+\w+)?://[^:\s/]+:)[^@\s]+@"), r"\1<redacted>@"),
 ]
+
+
+# Database clients. The guard can't know where a config file or service points, so a change is let through only when
+# the command itself names this machine.
+TOOL = r"(?<![\w.-])"  # a path may come before the name
+OPTIONS = r"(?:-\S+\s+(?:[^-\s]\S*\s+)?)*"  # flags, each with at most one value
+ALEMBIC = re.compile(TOOL + r"alembic(?:\.exe)?\s+" + OPTIONS + r"(upgrade|downgrade|stamp)(?![\w-])", re.I)
+PSQL = re.compile(TOOL + r"psql(?:\.exe)?(?=\s|$)(.*)", re.I | re.S)
+PG_WRITE = re.compile(TOOL + r"(pg_restore|dropdb)(?:\.exe)?(?=\s|$)(.*)", re.I | re.S)
+QUOTED = r"\"(?:\\.|[^\"\\])*\"|'[^']*'"
+SQL_READ = re.compile(r"\s*(\\(?!copy\b(?!.*\bto\b)|i\b|ir\b|include|gexec|!|o\b)|select|with|show|explain|values|table|set|begin|commit|"
+                      r"rollback)", re.I)
+SQL_WRITE = re.compile(r"\b(insert\s+into|update\s+\S+\s+(\w+\s+)?set|delete\s+from|merge\s+into|drop|truncate|alter|"
+                       r"create|grant|revoke)\b|\binto\s+\w", re.I)
+DB_HOST = re.compile(r"postgres(?:ql)?(?:\+\w+)?://(?:[^@/\s'\"]*@)?([^/?\s'\"]*)"
+                     r"|(?<!\w)(?:PG)?HOST\s*=\s*['\"]?([^\s'\"&]+)", re.I)
+DB_HOST_FLAG = re.compile(r"(?:\s-h\s*|\s--host[\s=]+)['\"]?([^\s'\"]+)")
+LOCAL_HOST = re.compile(r"(localhost|127\.0\.0\.1|\[?::1\]?)(:\d+)?|/.*", re.I)
+# Commands that only mention other commands, and options whose quoted value is itself a command.
+INERT = re.compile(r"\s*(echo|printf|grep|egrep|rg|cat|less|head|tail|sed|awk|which|man|pip|git|"
+                   r"Write-\w+|Select-String)(?![\w-])", re.I)
+NESTED = re.compile(r"(?:\s-l?c|\s-Command|\s--command)[\s=]+(" + QUOTED + ")|^\\s*ssh\\s[^'\"]*(" + QUOTED + ")", re.I)
+GH_MERGE = re.compile(r"(?<![\w./-])gh(?:\.exe)?\s+(?:pr\s+" + OPTIONS + r"merge(?![\w-])"
+                      r"|api\s[^|]*/pulls/[^/\s]+/merge(?![\w-]))(.*)", re.I)
+AZ_PR = re.compile(r"(?<![\w./-])az(?:\.cmd)?\s+repos\s+pr\s+(?:create|update)\s(.*)", re.I)
+AZ_PR_MERGE = re.compile(r"--(?:status[\s=]+['\"]?completed"
+                         r"|(?:auto-complete|bypass-policy)(?![\s=]+['\"]?(?:false|f|no|n|off|0)\b))", re.I)
 
 
 def segments(text):
@@ -233,6 +260,86 @@ def git_findings(seg, cwd, scratch=False):
     return deny, ask, change
 
 
+def quoted_segments(text):
+    """Like segments(), but a separator inside quotes (`psql -c "select 1; drop table t"`) doesn't split."""
+    return [s for s in re.findall(r"(?:" + QUOTED + r"|\\.|&(?!&)|\|(?!\|)|[^;&|\r\n])+", text) if s.strip()]
+
+
+def sql_changes(sql):
+    """True unless every statement is a plain read. Text inside '...' and comments is ignored."""
+    sql = re.sub(r"--[^\n]*|/\*.*?\*/", " ", re.sub(r"'[^']*'", "''", sql), flags=re.S)
+    return any(not SQL_READ.match(part) or SQL_WRITE.search(part) for part in sql.split(";") if part.strip())
+
+
+def database_change(seg, exported, cmd):
+    """Name of the database command in seg that changes a database this machine doesn't obviously own, else None."""
+    bare = unquote(seg)
+    if INERT.match(bare) and "|" not in bare:
+        return None
+    name, hosts = None, [h for m in DB_HOST.finditer(seg + "\n" + exported) for h in (m.group(1) or m.group(2) or "").split(",")]
+    m = ALEMBIC.search(bare)
+    if m and not re.search(r"\s(--sql|--help|-h)(?![\w-])", bare):
+        name = f"alembic {m.group(1).lower()}"
+    m = PG_WRITE.search(bare)
+    if m and not re.search(r"\s(--help|--version|-V|-l|--list)(?![\w-])", m.group(2)):
+        name = m.group(1).lower()
+        hosts += DB_HOST_FLAG.findall(seg)
+    m = PSQL.search(seg)
+    if m and PSQL.search(bare) and (m.group(1).strip() or "|" in bare):
+        args = m.group(1)
+        sql = [q[1:-1] if q[0] in "'\"" else q
+               for q in re.findall(r"\s(?:-[a-zA-Z]*c|--command)[\s=]*(" + QUOTED + r"|[^\s'\"]+)", args)]
+        here = re.search(r"<<-?\s*['\"]?(\w+)", args)
+        body = here and re.search(r"<<-?\s*['\"]?" + here.group(1) + r"\b[^\n]*\n(.*?)\n\s*" + here.group(1) + r"\s*$", cmd, re.S | re.M)
+        if body:
+            sql.append(body.group(1))
+        opts = unquote(args)
+        info = re.search(r"\s(--help|--version|-V|-\?|-l|--list)(?![\w-])", opts)
+        from_file = re.search(r"\s(-[a-zA-Z]*f|--file)(?![a-zA-Z-])|(?<!<)<(?!<)", opts)
+        if not info and (from_file or not sql or any(sql_changes(q) for q in sql)):
+            name = "psql"
+            hosts += DB_HOST_FLAG.findall(re.sub(QUOTED, lambda q: "''" if " " in q.group(0) else q.group(0), args))
+    if name and hosts and all(LOCAL_HOST.fullmatch(h) for h in hosts) and not PROD.search(seg):
+        return None
+    return name
+
+
+def merge_change(seg):
+    bare = unquote(seg)
+    if INERT.match(bare):
+        return None
+    m = GH_MERGE.search(bare)
+    if m and not re.search(r"\s(--disable-auto|--help|-h)(?![\w-])", bare):
+        reads = " api " in bare and not re.search(r"(?:-X|--method)[\s=]*PUT\b", bare, re.I)
+        return None if reads else "gh"
+    m = AZ_PR.search(bare)
+    return "az repos pr" if m and AZ_PR_MERGE.search(" " + m.group(1)) else None
+
+
+def database_and_merge_findings(text, cmd, env, depth=0):
+    """Return (ask reasons, changes); also looks inside `bash -c "..."`, `ssh host "..."` and `exec --command "..."`."""
+    ask, changes = [], []
+    text = re.sub(r"^\s*#.*$", "", text, flags=re.M)  # an apostrophe in a comment would open a quote
+    exported = "\n".join(re.findall(r"^\s*(?:export\s+|\$env:)(\w+\s*=.*)", "\n".join(quoted_segments(text)), re.M))
+    for raw in quoted_segments(text):
+        seg = expand(raw, env)
+        name = database_change(seg, expand(exported, env), cmd)
+        if name:
+            changes.append(("database", env_of(seg), seg))
+            ask.append(f"may change a shared database (`{name}`); a local one runs without asking when the command names "
+                       "its host, e.g. localhost")
+        merge = merge_change(seg)
+        if merge:
+            changes.append(("merge", env_of(seg), seg))
+            ask.append(f"merges a pull request, or sets it to merge by itself (`{merge}`)")
+        if depth < 2 and not PSQL.search(unquote(seg)) and not INERT.match(seg) and not re.match(r"\s*\S*python", seg, re.I):
+            for a, b in NESTED.findall(seg):
+                more = database_and_merge_findings((a or b)[1:-1], cmd, env, depth + 1)
+                ask += more[0]
+                changes += more[1]
+    return ask, changes
+
+
 def secret_findings(seg):
     out = []
     for stage in seg.split("|"):
@@ -297,6 +404,9 @@ def analyze(cmd, cwd):
         ask += g_ask
         if g_change:
             changes.append((g_change[0], "branch " + g_change[1], seg))
+    more_ask, more_changes = database_and_merge_findings(text, cmd, env)
+    ask += more_ask
+    changes += more_changes
     # Any other command aimed at the prod target (make deploy, apply_ddl.py, ...). Quotes are dropped from
     # the whole text first, so `TARGET=prod` inside a message or log line doesn't count.
     for raw in segments(unquote(text)):
@@ -329,6 +439,8 @@ def pre(data):
         ask.append(f"Azure DevOps pipeline write {ids}: a pipeline run may deploy")
     elif tool == "mcp__azure-devops__repo_pull_request_write" and (inp.get("bypassReason") or inp.get("autoComplete")):
         ask.append("pull request will merge automatically or bypass branch policies")
+    elif tool == "mcp__github__merge_pull_request":
+        ask.append("merges a pull request")
     if deny:
         decision, reason = "deny", "Blocked by the security guard: " + "; ".join(dict.fromkeys(deny))
     elif ask:
@@ -475,6 +587,52 @@ CASES = [
     ("Bash", "sed -n '21p' .env", "deny"),
     ("Bash", "export DATABRICKS_CONFIG_PROFILE=acme-prod\ndatabricks api post /api/2.0/sql/statements --json \"{\\\"warehouse_id\\\": \\\"w\\\", \\\"statement\\\": \\\"SELECT count(*) FROM t\\\"}\"", None),
     ("Bash", "export DATABRICKS_CONFIG_PROFILE=acme-prod\ndatabricks api post /api/2.0/sql/statements --json \"{\\\"warehouse_id\\\": \\\"w\\\", \\\"statement\\\": \\\"DELETE FROM t\\\"}\"", "ask"),
+    # database clients and merges
+    ("Bash", "alembic upgrade head", "ask"),
+    ("Bash", "cd backend && uv run alembic -c alembic.ini downgrade -1", "ask"),
+    ("Bash", "python -m alembic stamp head", "ask"),
+    ("PowerShell", ".\\.venv\\Scripts\\alembic.exe upgrade head", "ask"),
+    ("Bash", "alembic upgrade head --sql", None),
+    ("Bash", "alembic check && alembic history && alembic revision --autogenerate -m \"upgrade users\"", None),
+    ("Bash", "DATABASE_URL=postgresql+psycopg://app:x@localhost:5433/t alembic upgrade head", None),
+    ("Bash", "export DATABASE_URL=postgresql://app:x@example.com/t\nalembic upgrade head", "ask"),
+    ("Bash", "DATABASE_URL=postgresql://app:x@localhost/contosoprod alembic upgrade head", "ask"),
+    ("Bash", "bash -c \"cd api && alembic upgrade head\"", "ask"),
+    ("PowerShell", "az containerapp exec -n contosouatapi01 -g rg-contoso-uat-01 --command \"alembic upgrade head\"", "ask"),
+    ("Bash", "git commit -m \"run alembic upgrade head; then gh pr merge\"", None),
+    ("Bash", "grep -rn alembic upgrade docs", None),
+    ("Bash", "psql -h db.example.com -U app -c \"DROP TABLE users\"", "ask"),
+    ("Bash", "psql -h db.example.com -U app -c \"select 1; drop table users\"", "ask"),
+    ("Bash", "psql \"host=db.example.com dbname=t\" -c 'delete from users'", "ask"),
+    ("Bash", "psql -h db.example.com -c \"with d as (delete from t returning id) select * from d\"", "ask"),
+    ("Bash", "psql -h db.example.com -U app -c \"select updated_at from users where note = 'drop it'\"", None),
+    ("Bash", "psql -h db.example.com -tAc '\\d users'", None),
+    ("Bash", "psql -h db.example.com -f migrate.sql", "ask"),
+    ("Bash", "cat migrate.sql | psql \"$DATABASE_URL\"", "ask"),
+    ("Bash", "psql -h db.example.com <<'EOF'\nselect 1;\nEOF", None),
+    ("Bash", "psql -h db.example.com <<'EOF'\ntruncate t;\nEOF", "ask"),
+    ("Bash", "psql -c \"drop table t\"", "ask"),
+    ("Bash", "psql -h localhost -p 5433 -c \"drop table t\"", None),
+    ("Bash", "psql postgresql://app:x@127.0.0.1:5433/t -f schema.sql", None),
+    ("Bash", "psql --version", None),
+    ("Bash", "sudo apt-get install -y psql", None),
+    ("Bash", "pg_restore -h db.example.com -d t dump.bak", "ask"),
+    ("Bash", "dropdb -h localhost t", None),
+    ("Bash", "gh pr merge 12 --squash", "ask"),
+    ("Bash", "gh pr -R contoso/app merge 12 --auto", "ask"),
+    ("Bash", "gh pr merge 12 --disable-auto", None),
+    ("Bash", "gh pr view 12 --json mergeable", None),
+    ("Bash", "gh pr list --label merge", None),
+    ("Bash", "alembic revision -m upgrade", None),
+    ("Bash", "# don't skip\nalembic -x tenant=a upgrade head\n# can't undo", "ask"),
+    ("Bash", "psql -h localhost -c 'select 1'; psql -h db.example.com -c 'drop table t'", "ask"),
+    ("Bash", "gh api -X PUT repos/contoso/app/pulls/12/merge -f merge_method=squash", "ask"),
+    ("Bash", "gh api repos/contoso/app/pulls/12/merge", None),
+    ("PowerShell", "az repos pr update --id 12 --status completed", "ask"),
+    ("PowerShell", "az repos pr update --id 12 --auto-complete true", "ask"),
+    ("PowerShell", "az repos pr update --id 12 --auto-complete false", None),
+    ("PowerShell", "az repos pr update --id 12 --status abandoned", None),
+    ("mcp__github__merge_pull_request", {"pullNumber": 12}, "ask"),
 ]
 
 
@@ -495,7 +653,7 @@ def selftest():
             if want and not needs_check(json.dumps(payload, separators=sep).lower(), extra):
                 fails += 1
                 print(f"FAIL prefilter skips: {tool} {inp}")
-    red = redact("psql postgres://app_ro:S3cr3tPass@host/db AccountKey=abc123== --password hunter2")
+    red = redact("psql postgres://app_ro:S3cr3tPass@host/db postgresql+psycopg://a:S3cr3tToo@host/db AccountKey=abc123== --password hunter2")
     if "S3cr3t" in red or "abc123" in red or "hunter2" in red:
         fails += 1
         print("FAIL redact:", red)
