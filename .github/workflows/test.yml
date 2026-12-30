@@ -71,6 +71,8 @@ jobs:
           quiet=$(echo '{"tool_name":"Bash","tool_input":{"command":"ls"},"cwd":"."}' \
             | sh plugins/infra-ops/hooks/py.sh plugins/infra-ops/hooks/guard.py pre)
           test -z "$quiet" || { echo "guard printed output for a harmless command: $quiet"; exit 1; }
+          remind=$(sh plugins/toolbox/hooks/py.sh plugins/toolbox/hooks/first_principles.py)
+          case "$remind" in *'toolbox:first-principles'*) ;; *) echo "toolbox session hook printed no reminder: [$remind]"; exit 1 ;; esac
           echo "hooks ok"
 
   privacy:
@@ -97,6 +99,7 @@ jobs:
         run: |
           node --check plugins/toolbox/skills/antigravity-factory/probe.mjs
           bash -n plugins/toolbox/skills/antigravity-factory/agy-turn.sh
+          sh -n plugins/toolbox/hooks/py.sh
           sh -n plugins/infra-ops/hooks/py.sh
           sh -n plugins/vault-memory/hooks/py.sh
           sh -n plugins/dev-flow/hooks/py.sh

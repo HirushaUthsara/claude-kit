@@ -393,7 +393,7 @@ Claude Code only. You start each step by typing it.
 </details>
 
 <details>
-<summary><b>toolbox</b>: learning, strategy, a build loop and Windows diagnosis (5 skills)</summary>
+<summary><b>toolbox</b>: learning, strategy, problem solving, a build loop and Windows diagnosis (6 skills, 1 hook)</summary>
 
 <br>
 
@@ -407,8 +407,13 @@ Claude Code only. You start each step by typing it.
 - **[strategy](plugins/toolbox/skills/strategy/SKILL.md)**: form or check a strategy for a product, startup, career or
   personal goal. [Sources](plugins/toolbox/skills/strategy/references/sources.md) credits the thinkers it draws on and
   says where they disagree.
+- **[first-principles](plugins/toolbox/skills/first-principles/SKILL.md)**: question a problem before solving it, then
+  delete, simplify, speed up and automate, in that order. [Sources](plugins/toolbox/skills/first-principles/references/sources.md)
+  says where the method has gone wrong and what testing did and didn't show.
 - **[windows-perf-diagnosis](plugins/toolbox/skills/windows-perf-diagnosis/SKILL.md)**: read-only diagnosis of a
   slow, freezing or crashing Windows PC with bundled PowerShell scripts; ends in a short, prioritised report.
+- Claude Code only: a hook that adds two sentences at session start, reminding Claude to use `first-principles` on
+  substantial work and to skip it for small edits.
 
 </details>
 
