@@ -321,7 +321,7 @@ yourself in Claude Code, type its command with the plugin's name in front, as sh
 </details>
 
 <details>
-<summary><b>toolbox</b>: learning, strategy, problem solving, a build loop and Windows diagnosis (6 skills)</summary>
+<summary><b>toolbox</b>: learning, strategy, problem solving, a build loop and Windows diagnosis (6 skills, 1 hook)</summary>
 
 <br>
 
@@ -340,6 +340,8 @@ yourself in Claude Code, type its command with the plugin's name in front, as sh
   says where the method has gone wrong and what testing did and didn't show.
 - **[windows-perf-diagnosis](plugins/toolbox/skills/windows-perf-diagnosis/SKILL.md)**: read-only diagnosis of a
   slow, freezing or crashing Windows PC with bundled PowerShell scripts; ends in a short, prioritised report.
+- Claude Code only: a hook that adds two sentences at session start, reminding Claude to use `first-principles` on
+  substantial work and to skip it for small edits.
 
 </details>
 
